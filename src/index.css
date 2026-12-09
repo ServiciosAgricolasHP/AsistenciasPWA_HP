@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+/* Los colores salen siempre de estas variables, nunca de una clase de la
+   paleta de Tailwind ni de un hex suelto: así la app se ve igual en claro y en
+   oscuro, y la imagen que se comparte puede redefinirlas para salir en claro. */
+:root {
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4f4f5;
+  --color-border: #e4e4e7;
+  --color-text: #18181b;
+  --color-muted: #71717a;
+  --color-accent: #16a34a;
+  --color-accent-soft: #dcfce7;
+  --color-success: #16a34a;
+  --color-success-soft: #dcfce7;
+  --color-warning: #d97706;
+  --color-warning-soft: #fef3c7;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fee2e2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #18181b;
+    --color-surface: #27272a;
+    --color-surface-2: #3f3f46;
+    --color-border: #52525b;
+    --color-text: #fafafa;
+    --color-muted: #a1a1aa;
+    --color-accent: #4ade80;
+    --color-accent-soft: #14532d;
+    --color-success: #4ade80;
+    --color-success-soft: #14532d;
+    --color-warning: #fbbf24;
+    --color-warning-soft: #451a03;
+    --color-danger: #f87171;
+    --color-danger-soft: #450a0a;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* La app se usa de pie, con una mano: nada se desplaza a lo ancho. */
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}

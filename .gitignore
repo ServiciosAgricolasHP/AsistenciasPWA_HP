@@ -1,0 +1,32 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+
+node_modules
+dist
+dist-ssr
+dev-dist
+*.local
+
+# Directorios y archivos de editores
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.sw?
+.claude/settings.local.json
+
+# Las credenciales de Firebase
+.env
+
+# Datos reales: nunca entran al repo, que es público
+planillas/
+*.csv
+*.xlsx
+
+# Tests
+coverage
+firebase-export-*
+*.timestamp-*.mjs
