@@ -1,0 +1,141 @@
+// El modelo de una planilla de asistencia y de las asistencias que lleva
+// adentro, sin React ni Firestore. El documento que se escribe sale de acá.
+
+import { localIsoDate } from './dates'
+import { idTypeOf, normalizeRut } from './rutUtils'
+import { toTitleName, unshout } from './textCase'
+
+// El separador del id, el mismo que usa TeRRa en los ids compuestos.
+export const SEP = '__'
+
+// Los estados de una asistencia. `absent` solo tiene sentido cuando hay con
+// quién comparar: la nómina del ciclo.
+export const STATES = ['present', 'late', 'earlyLeave', 'absent']
+export const STATE_LABELS = {
+  present: 'Presente',
+  late: 'Atrasado',
+  earlyLeave: 'Se retiró',
+  absent: 'Ausente',
+}
+
+// Cómo se identificó a la persona.
+export const ID_METHODS = ['idCard', 'companyQr', 'manual']
+export const ID_METHOD_LABELS = {
+  idCard: 'Carnet',
+  companyQr: 'QR de la empresa',
+  manual: 'A mano',
+}
+
+// `{fecha}__{faenaId}__{uid}`. Que termine en el uid de quien escribe es lo
+// que impide pisar la planilla de otra persona, y la regla lo revisa sin leer
+// el documento. La faena y no el ciclo: el ciclo es opcional y puede
+// corregirse, la faena es lo que siempre hay.
+export function sheetId(date, faenaId, supervisorUid) {
+  return [date, faenaId, supervisorUid].join(SEP)
+}
+
+// Las tres piezas de un id, o null si no las tiene. Un id con un `__` de más
+// no es una planilla: se rechaza entero, como hace la regla.
+export function parseSheetId(id) {
+  const parts = String(id || '').split(SEP)
+  if (parts.length !== 3 || parts.some((p) => !p)) return null
+  const [date, faenaId, supervisorUid] = parts
+  return { date, faenaId, supervisorUid }
+}
+
+// Si la planilla es de quien tiene la sesión, con la misma cuenta que hace la
+// regla de Firestore.
+export function isMySheet(id, uid) {
+  return parseSheetId(id)?.supervisorUid === uid && !!uid
+}
+
+const text = (value) => (value == null ? '' : String(value).trim())
+
+// "HH:MM", o "" si no lo es.
+export function timeText(value) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(text(value))
+  if (!m) return ''
+  const h = Number(m[1])
+  const min = Number(m[2])
+  if (h > 23 || min > 59) return ''
+  return `${String(h).padStart(2, '0')}:${m[2]}`
+}
+
+// La hora del teléfono como "HH:MM", que es con lo que se propone el horario
+// de ingreso.
+export function localTime(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date)
+  if (Number.isNaN(d.getTime())) return ''
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+// El encabezado de la planilla, con las mayúsculas ya corregidas:
+// - `transportName` es el nombre del conductor, un nombre de registro;
+// - `laborText` es la labor del día escrita a mano, que no se normaliza: pasa
+//   por `unshout`, que la corrige solo si viene entera en mayúsculas. No hay
+//   catálogo ni lista: lo que la hace entendible es quién la manda y lo que
+//   escribió, y eso queda en `supervisorName` y `groupLeader`, al lado.
+export function sheetHeaderOf(form) {
+  return {
+    cycleId: text(form.cycleId),
+    laborId: text(form.laborId),
+    faenaName: text(form.faenaName),
+    subfaenaName: text(form.subfaenaName),
+    cycleLabel: text(form.cycleLabel),
+    laborName: text(form.laborName),
+    groupLeader: text(form.groupLeader),
+    transportName: toTitleName(text(form.transportName)),
+    laborText: unshout(text(form.laborText)),
+    startTime: timeText(form.startTime),
+    endTime: timeText(form.endTime),
+    notes: unshout(text(form.notes)),
+  }
+}
+
+// Lo que le falta al encabezado para poder empezar, o null. La faena es lo
+// único sin lo cual no hay planilla: el ciclo puede no estar abierto y la
+// labor puede no tener nombre.
+export function headerProblem(form) {
+  if (!text(form.faenaId)) return 'Elige la faena.'
+  if (form.startTime && !timeText(form.startTime)) return 'El horario de ingreso tiene que ser HH:MM.'
+  if (form.endTime && !timeText(form.endTime)) return 'El horario de salida tiene que ser HH:MM.'
+  return null
+}
+
+// Una asistencia, como queda guardada. `deviceAt` lo pone quien llama (la
+// hora del teléfono, que sin señal es la única real) y `serverAt` lo pone
+// Firestore.
+export function entryOf({ workerId, rut, name, idMethod, qrCode, state = 'present', workerRequestId }) {
+  const clean = normalizeRut(rut)
+  return {
+    workerId: text(workerId),
+    rut: clean,
+    name: text(name),
+    idType: idTypeOf(clean),
+    idMethod: ID_METHODS.includes(idMethod) ? idMethod : 'manual',
+    state: STATES.includes(state) ? state : 'present',
+    ...(qrCode ? { qrCode: text(qrCode) } : {}),
+    ...(workerRequestId ? { workerRequestId } : {}),
+  }
+}
+
+// Cuántas hay de cada estado, sin contar las anuladas: es lo que se guarda en
+// `counts` y lo que se muestra al cerrar.
+export function countsOf(entries) {
+  const counts = { present: 0, late: 0, earlyLeave: 0, absent: 0 }
+  for (const e of entries || []) {
+    if (e?.voidedAt) continue
+    if (counts[e?.state] !== undefined) counts[e.state] += 1
+  }
+  return counts
+}
+
+// Quiénes están en la planilla, sin las anuladas: `workerIds` del documento,
+// que es lo que deja avisar "ya está en otra planilla de hoy" sin leer las
+// asistencias de las demás.
+export function workerIdsOf(entries) {
+  return (entries || []).filter((e) => e?.workerId && !e.voidedAt).map((e) => e.workerId)
+}
+
+// La fecha de hoy en el teléfono, que es la de la planilla.
+export const todayOf = () => localIsoDate()

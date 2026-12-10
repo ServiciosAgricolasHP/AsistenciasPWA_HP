@@ -1,0 +1,145 @@
+import { describe, it, expect } from 'vitest'
+import {
+  countsOf,
+  entryOf,
+  headerProblem,
+  isMySheet,
+  localTime,
+  parseSheetId,
+  sheetHeaderOf,
+  sheetId,
+  timeText,
+  workerIdsOf,
+} from './attendanceSheet'
+
+describe('el id de la planilla', () => {
+  it('junta fecha, faena y uid con el separador del repo', () => {
+    expect(sheetId('2026-12-10', 'f1', 'u1')).toBe('2026-12-10__f1__u1')
+  })
+
+  it('se vuelve a partir en las mismas tres piezas', () => {
+    expect(parseSheetId('2026-12-10__f1__u1')).toEqual({
+      date: '2026-12-10',
+      faenaId: 'f1',
+      supervisorUid: 'u1',
+    })
+  })
+
+  it('rechaza un id que no tiene exactamente tres piezas, como la regla', () => {
+    expect(parseSheetId('2026-12-10__f1')).toBe(null)
+    expect(parseSheetId('2026-12-10__f1__u1__x')).toBe(null)
+    expect(parseSheetId('2026-12-10____u1')).toBe(null)
+    expect(parseSheetId('')).toBe(null)
+    expect(parseSheetId(null)).toBe(null)
+  })
+
+  it('la planilla es mía solo si termina en mi uid', () => {
+    expect(isMySheet('2026-12-10__f1__u1', 'u1')).toBe(true)
+    expect(isMySheet('2026-12-10__f1__u2', 'u1')).toBe(false)
+    expect(isMySheet('2026-12-10__f1__u1', '')).toBe(false)
+    expect(isMySheet('cualquier cosa', 'u1')).toBe(false)
+  })
+})
+
+describe('las horas', () => {
+  it('acepta HH:MM y completa la hora de un dígito', () => {
+    expect(timeText('07:30')).toBe('07:30')
+    expect(timeText('7:30')).toBe('07:30')
+    expect(timeText(' 23:59 ')).toBe('23:59')
+  })
+
+  it('rechaza lo que no es una hora del día', () => {
+    expect(timeText('24:00')).toBe('')
+    expect(timeText('07:60')).toBe('')
+    expect(timeText('0730')).toBe('')
+    expect(timeText('')).toBe('')
+    expect(timeText(null)).toBe('')
+  })
+
+  it('localTime da la hora del teléfono con dos dígitos', () => {
+    expect(localTime(new Date(2026, 11, 10, 7, 5))).toBe('07:05')
+    expect(localTime('no es fecha')).toBe('')
+  })
+})
+
+describe('el encabezado', () => {
+  it('el nombre del conductor va como nombre de registro', () => {
+    expect(sheetHeaderOf({ transportName: 'JUAN PEREZ' }).transportName).toBe('Juan Perez')
+    expect(sheetHeaderOf({ transportName: 'juan perez' }).transportName).toBe('Juan Perez')
+  })
+
+  it('la labor del día no se normaliza: solo se corrige si viene gritada', () => {
+    expect(sheetHeaderOf({ laborText: 'MAQUINAS DE FRAMBUESA' }).laborText).toBe('Maquinas de frambuesa')
+    expect(sheetHeaderOf({ laborText: 'máquinas de Frambuesa' }).laborText).toBe('máquinas de Frambuesa')
+    expect(sheetHeaderOf({ laborText: 'otros: máquinas' }).laborText).toBe('otros: máquinas')
+  })
+
+  it('deja vacío lo que no se llenó, sin undefined', () => {
+    const header = sheetHeaderOf({})
+    expect(header.cycleId).toBe('')
+    expect(header.laborText).toBe('')
+    expect(header.startTime).toBe('')
+    expect(Object.values(header).every((v) => v !== undefined)).toBe(true)
+  })
+
+  it('sin faena no se puede empezar; el ciclo sí puede faltar', () => {
+    expect(headerProblem({})).toBe('Elige la faena.')
+    expect(headerProblem({ faenaId: 'f1' })).toBe(null)
+    expect(headerProblem({ faenaId: 'f1', cycleId: '' })).toBe(null)
+  })
+
+  it('avisa si una hora escrita no es una hora', () => {
+    expect(headerProblem({ faenaId: 'f1', startTime: '25:00' })).toContain('ingreso')
+    expect(headerProblem({ faenaId: 'f1', endTime: 'tarde' })).toContain('salida')
+  })
+})
+
+describe('una asistencia', () => {
+  it('guarda el RUT normalizado y de qué tipo es', () => {
+    const entry = entryOf({ workerId: 'w1', rut: '12.345.678-5', name: 'Ana', idMethod: 'idCard' })
+    expect(entry.rut).toBe('12345678-5')
+    expect(entry.idType).toBe('rut')
+    expect(entry.idMethod).toBe('idCard')
+    expect(entry.state).toBe('present')
+  })
+
+  it('el identificador de extranjero queda como foreign', () => {
+    expect(entryOf({ workerId: 'w2', rut: '12345678-h' }).idType).toBe('foreign')
+  })
+
+  it('un método o un estado que no existe cae en el por defecto', () => {
+    const entry = entryOf({ workerId: 'w1', idMethod: 'inventado', state: 'inventado' })
+    expect(entry.idMethod).toBe('manual')
+    expect(entry.state).toBe('present')
+  })
+
+  it('no escribe campos vacíos que la regla no espera', () => {
+    const entry = entryOf({ workerId: 'w1', rut: '12345678-5' })
+    expect('qrCode' in entry).toBe(false)
+    expect('workerRequestId' in entry).toBe(false)
+  })
+})
+
+describe('el resumen de la planilla', () => {
+  const entries = [
+    { workerId: 'a', state: 'present' },
+    { workerId: 'b', state: 'late' },
+    { workerId: 'c', state: 'present' },
+    { workerId: 'd', state: 'absent' },
+  ]
+
+  it('cuenta por estado', () => {
+    expect(countsOf(entries)).toEqual({ present: 2, late: 1, earlyLeave: 0, absent: 1 })
+  })
+
+  it('una anulada no cuenta ni aparece en workerIds', () => {
+    const conAnulada = [...entries, { workerId: 'e', state: 'present', voidedAt: 'ayer' }]
+    expect(countsOf(conAnulada).present).toBe(2)
+    expect(workerIdsOf(conAnulada)).toEqual(['a', 'b', 'c', 'd'])
+  })
+
+  it('sin asistencias, todo en cero', () => {
+    expect(countsOf([])).toEqual({ present: 0, late: 0, earlyLeave: 0, absent: 0 })
+    expect(workerIdsOf(null)).toEqual([])
+  })
+})
