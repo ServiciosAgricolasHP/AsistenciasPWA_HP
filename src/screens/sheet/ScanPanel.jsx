@@ -1,19 +1,23 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ERROR_BOX, GHOST_BTN, WARN_BOX } from '../../components/formStyles'
-import { hasCamera, isSecure, startScanner } from '../../services/scanner'
+import { rememberCamera, savedCameraId } from '../../services/localPrefs'
+import { hasCamera, isSecure, listCameras, startScanner } from '../../services/scanner'
 import { errorText } from '../../utils/errorText'
 import { formatRutForDisplay } from '../../utils/rutUtils'
 import { SCAN_BOX } from '../../utils/scanBox'
 import { isLocked, pruneLocks } from '../../utils/scanLock'
 
-// Enciende la cámara sobre el `<video>` y avisa cada texto leído. El
-// candado del modo ráfaga vive acá, no en el servicio: la cámara lee el mismo
-// QR muchas veces por segundo.
+const NONE = []
+
+// Enciende la cámara sobre el `<video>` y avisa cada texto leído. Cambiar de
+// cámara la apaga y la vuelve a encender. El candado del modo ráfaga vive acá,
+// no en el servicio: la cámara lee el mismo QR muchas veces por segundo.
 //
 // Lo que se hace con cada lectura pasa por `useEffectEvent`: así el efecto no
 // depende de esa función y la cámara no se apaga y se enciende en cada render.
-function useCamera(videoRef, onText, setError) {
+function useCamera(videoRef, deviceId, onText, onOpen, setError) {
   const report = useEffectEvent((text) => onText(text))
+  const opened = useEffectEvent((camera) => onOpen(camera))
   const fail = useEffectEvent((message) => setError(message))
 
   useEffect(() => {
@@ -29,11 +33,14 @@ function useCamera(videoRef, onText, setError) {
       report(text)
     }
 
-    const session = startScanner(video, handle)
-    session.ready.catch((err) => fail(errorText(err, 'No se pudo abrir la cámara.')))
+    const session = startScanner(video, handle, deviceId)
+    session.ready.then(
+      (camera) => camera && opened(camera),
+      (err) => fail(errorText(err, 'No se pudo abrir la cámara.')),
+    )
 
     return () => session.stop()
-  }, [videoRef])
+  }, [videoRef, deviceId])
 }
 
 // El modo ráfaga: se escanea uno tras otro sin cerrar la cámara, y lo último
@@ -41,7 +48,33 @@ function useCamera(videoRef, onText, setError) {
 export default function ScanPanel({ onCode, last, onClose }) {
   const videoRef = useRef(null)
   const [error, setError] = useState('')
-  useCamera(videoRef, onCode, setError)
+  // La cámara pedida y la que de verdad se abrió, que no son la misma cuando
+  // la elegida ya no existe: el iPhone les cambia el id en cada sesión.
+  const [deviceId, setDeviceId] = useState(savedCameraId)
+  const [openId, setOpenId] = useState('')
+  const [cameras, setCameras] = useState(NONE)
+
+  // Las cámaras se piden recién acá: las etiquetas aparecen cuando alguien le
+  // dio permiso a la cámara, no antes.
+  const onOpen = (camera) => {
+    setOpenId(camera.deviceId)
+    listCameras().then(setCameras)
+  }
+
+  useCamera(videoRef, deviceId, onCode, onOpen, setError)
+
+  // Cuál se está usando: la que se abrió o, si el navegador no dice cuál es, la
+  // que se pidió. Sin eso, en un navegador que no la informa el botón cambiaría
+  // siempre a la misma.
+  const usingId = openId || deviceId
+  const inUse = cameras.find((one) => one.deviceId === usingId)
+
+  const nextCamera = () => {
+    const at = cameras.findIndex((one) => one.deviceId === usingId)
+    const pick = cameras[(at + 1) % cameras.length]
+    rememberCamera(pick.deviceId)
+    setDeviceId(pick.deviceId)
+  }
 
   if (!hasCamera() || !isSecure()) {
     return (
@@ -80,6 +113,12 @@ export default function ScanPanel({ onCode, last, onClose }) {
           <span className="absolute bottom-0 right-0 h-7 w-7 rounded-br-lg border-b-4 border-r-4 border-white" />
         </div>
       </div>
+
+      {cameras.length > 1 && (
+        <button type="button" className={`${GHOST_BTN} w-full`} onClick={nextCamera}>
+          Cámara: {inUse?.name || 'la del teléfono'} · cambiar
+        </button>
+      )}
 
       {error && <p className={ERROR_BOX}>{error}</p>}
 
