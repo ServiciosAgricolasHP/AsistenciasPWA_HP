@@ -12,6 +12,7 @@ import { openSheet } from '../services/attendanceSheets'
 import { rememberText } from '../services/localPrefs'
 import { writeLog } from '../services/logger'
 import { attempt } from '../utils/attempt'
+import { APP_VERSION } from '../utils/appVersion'
 import { sheetHeaderOf, todayOf } from '../utils/attendanceSheet'
 import { openCycles, treeOf } from '../utils/attendanceTree'
 import { dateLabel } from '../utils/dates'
@@ -115,10 +116,12 @@ export default function Today() {
             <PrepareDayForm tree={tree} leaders={day.leaders} onStart={start} busy={busy} />
           </section>
 
-          <footer className="pt-2 text-center text-xs text-[var(--color-muted)]">
+          <footer className="space-y-2 pt-2 text-center text-xs text-[var(--color-muted)]">
             <button type="button" onClick={day.reload} className="underline">
               Volver a bajar las listas
             </button>
+            {/* La versión, para saber de una mirada si el teléfono ya tiene la última. */}
+            <p>{APP_VERSION}</p>
           </footer>
         </>
       )}
