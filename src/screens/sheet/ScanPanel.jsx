@@ -3,6 +3,7 @@ import { ERROR_BOX, GHOST_BTN, WARN_BOX } from '../../components/formStyles'
 import { hasCamera, isSecure, startScanner } from '../../services/scanner'
 import { errorText } from '../../utils/errorText'
 import { formatRutForDisplay } from '../../utils/rutUtils'
+import { SCAN_BOX } from '../../utils/scanBox'
 import { isLocked, pruneLocks } from '../../utils/scanLock'
 
 // Enciende la cámara sobre el `<video>` y avisa cada texto leído. El
@@ -59,11 +60,25 @@ export default function ScanPanel({ onCode, last, onClose }) {
 
   return (
     <div className="space-y-4">
-      <div className="relative overflow-hidden rounded-xl bg-black">
+      <div className="relative mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-xl bg-black">
         {/* `playsInline` y `muted` son obligatorios: sin ellos iOS abre el
             video en pantalla completa y no deja escanear. */}
-        <video ref={videoRef} playsInline muted className="h-64 w-full object-cover" />
-        <div className="pointer-events-none absolute inset-8 rounded-lg border-2 border-white/70" />
+        <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
+        {/* El cuadro donde va el QR. Mide lo mismo que la zona que se
+            decodifica, porque sale de la misma constante: lo que se lee es lo
+            que se ve. Lo de afuera se oscurece con una sombra derramada y las
+            esquinas marcan dónde apuntar. El blanco y el negro van fijos, no
+            del tema: están encima de la imagen de la cámara y no de las
+            superficies de la app. */}
+        <div
+          className="pointer-events-none absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-lg shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"
+          style={{ width: `${SCAN_BOX * 100}%` }}
+        >
+          <span className="absolute left-0 top-0 h-7 w-7 rounded-tl-lg border-l-4 border-t-4 border-white" />
+          <span className="absolute right-0 top-0 h-7 w-7 rounded-tr-lg border-r-4 border-t-4 border-white" />
+          <span className="absolute bottom-0 left-0 h-7 w-7 rounded-bl-lg border-b-4 border-l-4 border-white" />
+          <span className="absolute bottom-0 right-0 h-7 w-7 rounded-br-lg border-b-4 border-r-4 border-white" />
+        </div>
       </div>
 
       {error && <p className={ERROR_BOX}>{error}</p>}
@@ -76,7 +91,10 @@ export default function ScanPanel({ onCode, last, onClose }) {
             {last.note && <p className="text-sm text-[var(--color-muted)]">{last.note}</p>}
           </>
         ) : (
-          <p className="text-sm text-[var(--color-muted)]">Apunta al QR del carnet o al de la empresa.</p>
+          <p className="text-sm text-[var(--color-muted)]">
+            Pon el QR dentro del cuadro: el del carnet o el de la empresa. No hace falta que entre el
+            carnet entero.
+          </p>
         )}
       </div>
 
