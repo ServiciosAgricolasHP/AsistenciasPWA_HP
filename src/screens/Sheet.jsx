@@ -159,6 +159,7 @@ export default function Sheet() {
                 entries={entries}
                 locked={locked}
                 workers={day.workers}
+                prefixes={day.prefixes}
                 elsewhere={elsewhereOf(today.sheets, id)}
                 onAdd={add}
                 onState={changeState}

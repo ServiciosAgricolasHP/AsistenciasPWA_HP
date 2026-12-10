@@ -1,12 +1,17 @@
 import { useState } from 'react'
 import AddPerson from './AddPerson.jsx'
 import EntryRow from './EntryRow.jsx'
+import ScanPanel from './ScanPanel.jsx'
 import { ERROR_BOX, GHOST_BTN, PRIMARY_BTN } from '../../components/formStyles'
 import { countsOf, entryOf, STATE_LABELS } from '../../utils/attendanceSheet'
+import { buzz } from '../../services/scanner'
+import { resolveScan } from '../../utils/scanResolve'
 
 // Las asistencias de la planilla: la lista, los estados y agregar a alguien.
-export default function RollCall({ entries, locked, workers, elsewhere, onAdd, onState, onVoid, onRequest }) {
+export default function RollCall({ entries, locked, workers, prefixes, elsewhere, onAdd, onState, onVoid, onRequest }) {
   const [adding, setAdding] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  const [lastScan, setLastScan] = useState(null)
   const [voiding, setVoiding] = useState(null)
   const [reason, setReason] = useState('')
 
@@ -19,12 +24,39 @@ export default function RollCall({ entries, locked, workers, elsewhere, onAdd, o
     setAdding(false)
   }
 
+  // Un QR leído: quién es y si entra, lo decide `resolveScan`.
+  const scanned = (text) => {
+    const result = resolveScan({ text, workers, prefixes, alreadyIn })
+    setLastScan({
+      ok: result.status === 'added' || result.status === 'already',
+      title: result.title,
+      rut: result.rut,
+      note: result.note,
+    })
+    if (result.status !== 'added') return
+    buzz()
+    onAdd(result.entry)
+  }
+
   const confirmVoid = () => {
     const clean = reason.trim()
     if (!clean) return
     onVoid(voiding, clean)
     setVoiding(null)
     setReason('')
+  }
+
+  if (scanning) {
+    return (
+      <ScanPanel
+        onCode={scanned}
+        last={lastScan}
+        onClose={() => {
+          setScanning(false)
+          setLastScan(null)
+        }}
+      />
+    )
   }
 
   if (adding) {
@@ -95,9 +127,14 @@ export default function RollCall({ entries, locked, workers, elsewhere, onAdd, o
       {locked ? (
         <p className={ERROR_BOX}>La planilla está cerrada. Para corregirla, avísale a la oficina.</p>
       ) : (
-        <button type="button" className={PRIMARY_BTN} onClick={() => setAdding(true)}>
-          ＋ Agregar persona
-        </button>
+        <div className="space-y-3">
+          <button type="button" className={PRIMARY_BTN} onClick={() => setScanning(true)}>
+            📷 Escanear
+          </button>
+          <button type="button" className={GHOST_BTN + ' w-full'} onClick={() => setAdding(true)}>
+            ＋ Agregar a mano
+          </button>
+        </div>
       )}
     </div>
   )
