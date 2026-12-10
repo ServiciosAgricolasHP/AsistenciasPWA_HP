@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="./icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#16a34a" />
+    <!-- Sin esto el teléfono convierte los RUT y los números de cuartel en
+         links para llamar, y un toque sobre un RUT abre el marcador. -->
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="apple-mobile-web-app-title" content="Asistencia" />
+    <title>Asistencia HP</title>
+    <script type="module" crossorigin src="/AsistenciasPWA_HP/assets/index-BkRGiuj7.js"></script>
+    <link rel="stylesheet" crossorigin href="/AsistenciasPWA_HP/assets/index-CP5IWvUJ.css">
+  <link rel="manifest" href="/AsistenciasPWA_HP/manifest.webmanifest"></head>
+  <body>
+    <!--
+      Lee el path que codificó public/404.html (una ruta recargada en GitHub
+      Pages) y lo reescribe con history, para que react-router-dom resuelva la
+      pantalla real sin una vuelta más al servidor.
+    -->
+    <script>
+      (function (l) {
+        if (l.search[1] === "/") {
+          var decoded = l.search
+            .slice(1)
+            .split("&")
+            .map(function (s) { return s.replace(/~and~/g, "&"); })
+            .join("?");
+          window.history.replaceState(null, null, l.pathname.slice(0, -1) + decoded + l.hash);
+        }
+      })(window.location);
+    </script>
+    <div id="root"></div>
+  </body>
+</html>
