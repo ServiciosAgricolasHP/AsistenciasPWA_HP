@@ -1,6 +1,7 @@
 import { collection, doc, query, serverTimestamp, Timestamp, where } from 'firebase/firestore'
 import { db } from '../firebase'
 import { getDoc, getDocs, setDoc, updateDoc, writeBatch } from './readMeter'
+import { trackWrite } from './pendingWrites'
 import { countsOf, sheetId, workerIdsOf } from '../utils/attendanceSheet'
 
 export const SHEETS = 'attendanceSheets'
@@ -15,7 +16,7 @@ export const entriesRef = (id) => collection(db, SHEETS, id, ENTRIES)
 // que un error llegue a la consola. Lo pendiente se ve con
 // `metadata.hasPendingWrites`.
 function fireAndForget(promise) {
-  promise.catch((err) => console.warn('[asistencia] escritura pendiente o rechazada:', err))
+  trackWrite(promise).catch((err) => console.warn('[asistencia] escritura pendiente o rechazada:', err))
 }
 
 const docOf = (snap) => (snap.exists() ? { id: snap.id, ...snap.data() } : null)

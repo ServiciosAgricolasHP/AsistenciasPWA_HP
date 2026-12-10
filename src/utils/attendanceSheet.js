@@ -139,12 +139,33 @@ export function workerIdsOf(entries) {
   return (entries || []).filter((e) => e?.workerId && !e.voidedAt).map((e) => e.workerId)
 }
 
+// Los milisegundos de un `Timestamp`, venga del SDK o de una copia que pasó
+// por el almacenamiento, donde queda como `{ seconds, nanoseconds }`.
+export function millisOf(value) {
+  return value?.toMillis?.() ?? (typeof value?.seconds === 'number' ? value.seconds * 1000 : 0)
+}
+
 // La hora de un `Timestamp` como "HH:MM" en el teléfono. `deviceAt` es la
 // hora real del hecho, y es la que se muestra y la que sale en la imagen.
 export function clockOf(value) {
-  const ms = value?.toMillis?.() ?? (typeof value?.seconds === 'number' ? value.seconds * 1000 : 0)
+  const ms = millisOf(value)
   if (!ms) return ''
   return localTime(new Date(ms))
+}
+
+// A partir de acá, la diferencia entre la hora del teléfono y la del servidor
+// es que la asistencia se tomó sin señal y subió después.
+export const OFFLINE_GAP_MS = 2 * 60_000
+
+// Lo que hay que decir cuando una asistencia se tomó sin señal: cuándo subió.
+// No se esconde, es justo lo que un registro de asistencia tiene que poder
+// explicar. Mientras la escritura sigue encolada no hay `serverAt`, así que
+// tampoco hay nada que contar todavía.
+export function uploadGapText(entry) {
+  const device = millisOf(entry?.deviceAt)
+  const server = millisOf(entry?.serverAt)
+  if (!device || !server || server - device < OFFLINE_GAP_MS) return ''
+  return `Registrada sin señal, subió a las ${localTime(new Date(server))}`
 }
 
 // Las asistencias en el orden en que se muestran: por nombre. La pantalla y la

@@ -1,4 +1,4 @@
-import { clockOf, ID_METHOD_LABELS, STATE_LABELS } from '../../utils/attendanceSheet'
+import { clockOf, ID_METHOD_LABELS, STATE_LABELS, uploadGapText } from '../../utils/attendanceSheet'
 import { dateLabel } from '../../utils/dates'
 import { LEGAL_NOTICE } from '../../utils/legal'
 import { formatRutForDisplay } from '../../utils/rutUtils'
@@ -95,6 +95,9 @@ export default function SheetPage({ sheet, page, counts, company, stamp }) {
               </td>
               <td className="whitespace-nowrap border border-[var(--color-border)] px-2 py-1">
                 {entry.voidedAt ? `Anulada: ${entry.voidReason || ''}` : proofOf(entry)}
+                {!entry.voidedAt && uploadGapText(entry) && (
+                  <span className="block text-[11px] text-[var(--color-muted)]">{uploadGapText(entry)}</span>
+                )}
               </td>
             </tr>
           ))}

@@ -1,4 +1,4 @@
-import { clockOf, ID_METHOD_LABELS, STATE_LABELS, STATES } from '../../utils/attendanceSheet'
+import { clockOf, ID_METHOD_LABELS, STATE_LABELS, STATES, uploadGapText } from '../../utils/attendanceSheet'
 import { formatRutForDisplay } from '../../utils/rutUtils'
 
 const STATE_STYLE = {
@@ -26,6 +26,12 @@ export default function EntryRow({ entry, locked, onState, onVoid }) {
             {entry.idMethod && ` · ${ID_METHOD_LABELS[entry.idMethod]}`}
           </p>
           {voided && <p className="mt-1 text-xs text-[var(--color-danger)]">Anulada: {entry.voidReason}</p>}
+          {entry.pending && (
+            <p className="mt-1 text-xs text-[var(--color-warning)]">Esperando señal para subir</p>
+          )}
+          {uploadGapText(entry) && (
+            <p className="mt-1 text-xs text-[var(--color-muted)]">{uploadGapText(entry)}</p>
+          )}
         </div>
       </div>
 

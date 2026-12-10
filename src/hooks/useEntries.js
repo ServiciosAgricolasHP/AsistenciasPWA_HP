@@ -5,7 +5,7 @@ import { entriesRef } from '../services/attendanceSheets'
 const NONE = []
 
 // Las asistencias de una planilla, al día. `pending` dice si alguna todavía
-// está encolada esperando señal.
+// está encolada esperando señal, y cada una lleva el suyo.
 export function useEntries(id) {
   const [state, setState] = useState({ entries: NONE, pending: false, ready: false, error: null })
 
@@ -16,7 +16,7 @@ export function useEntries(id) {
       { includeMetadataChanges: true },
       (snap) => {
         setState({
-          entries: snap.docs.map((d) => ({ id: d.id, ...d.data() })),
+          entries: snap.docs.map((d) => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites })),
           pending: snap.metadata.hasPendingWrites,
           ready: true,
           error: null,

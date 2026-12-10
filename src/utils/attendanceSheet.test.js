@@ -6,11 +6,13 @@ import {
   headerProblem,
   isMySheet,
   localTime,
+  millisOf,
   parseSheetId,
   sheetHeaderOf,
   sheetId,
   sortedEntries,
   timeText,
+  uploadGapText,
   workerIdsOf,
 } from './attendanceSheet'
 
@@ -172,5 +174,35 @@ describe('sortedEntries', () => {
     const list = [{ name: 'Zoe' }, { name: 'Ana' }]
     sortedEntries(list)
     expect(list[0].name).toBe('Zoe')
+  })
+})
+
+describe('uploadGapText', () => {
+  const at = (date) => ({ toMillis: () => date.getTime() })
+
+  it('una asistencia que subió al tiro no dice nada', () => {
+    const device = new Date(2026, 11, 10, 8, 30)
+    const server = new Date(2026, 11, 10, 8, 30, 3)
+    expect(uploadGapText({ deviceAt: at(device), serverAt: at(server) })).toBe('')
+  })
+
+  it('una que se tomó sin señal dice a qué hora subió', () => {
+    const device = new Date(2026, 11, 10, 8, 30)
+    const server = new Date(2026, 11, 10, 14, 12)
+    expect(uploadGapText({ deviceAt: at(device), serverAt: at(server) })).toBe(
+      'Registrada sin señal, subió a las 14:12',
+    )
+  })
+
+  it('mientras está encolada todavía no hay nada que contar', () => {
+    expect(uploadGapText({ deviceAt: at(new Date()), serverAt: null })).toBe('')
+  })
+})
+
+describe('millisOf', () => {
+  it('lee un Timestamp del SDK y una copia guardada', () => {
+    expect(millisOf({ toMillis: () => 1000 })).toBe(1000)
+    expect(millisOf({ seconds: 2 })).toBe(2000)
+    expect(millisOf(undefined)).toBe(0)
   })
 })

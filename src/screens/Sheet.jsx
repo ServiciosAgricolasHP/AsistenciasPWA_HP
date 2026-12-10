@@ -4,6 +4,7 @@ import CloseSheet from './sheet/CloseSheet.jsx'
 import RollCall from './sheet/RollCall.jsx'
 import ShareSheet from './sheet/ShareSheet.jsx'
 import ScreenLoader from '../components/ScreenLoader.jsx'
+import SyncBadge from '../components/SyncBadge.jsx'
 import { ERROR_BOX, GHOST_BTN } from '../components/formStyles'
 import { useAuth } from '../contexts/AuthContext'
 import { useDayData } from '../hooks/useDayData'
@@ -120,9 +121,12 @@ export default function Sheet() {
         </Link>
       </header>
 
+      <SyncBadge />
+
       {(pending || entriesPending) && (
         <p className="rounded-lg bg-[var(--color-warning-soft)] px-3 py-2 text-sm text-[var(--color-warning)]">
-          Sin confirmar del servidor: queda guardado en el teléfono y sube solo cuando vuelva la señal.
+          Esta planilla tiene cambios sin confirmar del servidor: quedan guardados en el teléfono y
+          suben solos cuando vuelva la señal.
         </p>
       )}
 

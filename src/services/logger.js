@@ -1,6 +1,7 @@
 import { collection, serverTimestamp } from 'firebase/firestore'
 import { db } from '../firebase'
 import { addDoc } from './readMeter'
+import { trackWrite } from './pendingWrites'
 
 export const LOGS = 'logs'
 
@@ -25,5 +26,5 @@ export function writeLog({ action, entity, entityId, uid, email, userName, chang
     ...(meta ? { meta } : {}),
     timestamp: serverTimestamp(),
   })
-  promise.catch((err) => console.warn('[asistencia] log pendiente o rechazado:', err))
+  trackWrite(promise).catch((err) => console.warn('[asistencia] log pendiente o rechazado:', err))
 }

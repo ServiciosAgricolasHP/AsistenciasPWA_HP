@@ -1,6 +1,7 @@
 import { collection, doc, serverTimestamp } from 'firebase/firestore'
 import { db } from '../firebase'
 import { setDoc } from './readMeter'
+import { trackWrite } from './pendingWrites'
 
 export const WORKER_REQUESTS = 'workerRequests'
 
@@ -23,6 +24,6 @@ export function requestWorker({ rut, name, idMethod, note, sheetId, uid, request
     requestedByName: requestedByName || '',
     createdAt: serverTimestamp(),
   })
-  promise.catch((err) => console.warn('[asistencia] solicitud pendiente o rechazada:', err))
+  trackWrite(promise).catch((err) => console.warn('[asistencia] solicitud pendiente o rechazada:', err))
   return ref.id
 }

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import PrepareDayForm from './today/PrepareDayForm.jsx'
 import SheetCard from './today/SheetCard.jsx'
 import ScreenLoader from '../components/ScreenLoader.jsx'
+import SyncBadge from '../components/SyncBadge.jsx'
 import { ERROR_BOX, GHOST_BTN, WARN_BOX } from '../components/formStyles'
 import { useAuth } from '../contexts/AuthContext'
 import { useDayData } from '../hooks/useDayData'
@@ -76,6 +77,8 @@ export default function Today() {
           Salir
         </button>
       </header>
+
+      <SyncBadge />
 
       {day.status === 'loading' && <ScreenLoader label="Bajando faenas y trabajadores…" />}
 
