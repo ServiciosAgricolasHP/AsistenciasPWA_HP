@@ -6,20 +6,16 @@
 // imagen entera: así el QR del carnet se lee de cerca, sin tener que encuadrar
 // el carnet completo, y no entra un código que quedó al borde de la pantalla.
 //
+// Cuál cámara se abre se elige acá y no lo decide el navegador: un teléfono con
+// varios lentes atrás los expone todos y el gran angular no enfoca de cerca
+// (`utils/cameras.js`).
+//
 // La cámara exige HTTPS. En el teléfono, `localhost` también cuenta como
 // seguro; una IP de la red local, no.
 
 import { attempt } from '../utils/attempt'
+import { pickableCameras } from '../utils/cameras'
 import { scanBoxOf } from '../utils/scanBox'
-
-// Se pide la cámara de atrás y la mayor resolución que dé, sin exigirla: el QR
-// del carnet mide unos 15 mm y, con los 640 × 480 que varios navegadores dan
-// por defecto, dentro del cuadro queda con muy pocos puntos para decodificar.
-const VIDEO = {
-  facingMode: { ideal: 'environment' },
-  width: { ideal: 1920 },
-  height: { ideal: 1080 },
-}
 
 // Cuántas veces por segundo se intenta decodificar. Más seguido no se lee más
 // rápido y calienta el teléfono.
@@ -29,17 +25,53 @@ export const hasCamera = () => !!navigator.mediaDevices?.getUserMedia
 
 export const isSecure = () => window.isSecureContext
 
-// Con qué se decodifica: el detector del navegador si trae QR, y si no ZXing.
-// Las dos devuelven el texto leído, o vacío.
-async function decoderOf() {
+// Se pide la mayor resolución que dé, sin exigirla: el QR del carnet mide unos
+// 15 mm y, con los 640 × 480 que varios navegadores dan por defecto, dentro del
+// cuadro queda con muy pocos puntos para decodificar. Sin una cámara elegida se
+// pide la de atrás, la que sea.
+function videoOf(deviceId) {
+  const size = { width: { ideal: 1920 }, height: { ideal: 1080 } }
+  if (deviceId) return { ...size, deviceId: { exact: deviceId } }
+  return { ...size, facingMode: { ideal: 'environment' } }
+}
+
+// Las cámaras que este teléfono deja usar, la principal de atrás primero. Las
+// etiquetas aparecen recién cuando alguien le dio permiso a la cámara: antes
+// llegan vacías y el orden es lo único que hay.
+export async function listCameras() {
+  const devices = await navigator.mediaDevices?.enumerateDevices?.()
+  return pickableCameras(devices || [])
+}
+
+// Abre la cámara pedida. Un `deviceId` guardado puede ya no existir —el iPhone
+// los cambia en cada sesión—, y entonces se abre la que el navegador elija.
+async function openStream(deviceId) {
+  if (deviceId) {
+    const { value } = await attempt(() =>
+      navigator.mediaDevices.getUserMedia({ video: videoOf(deviceId) }),
+    )
+    if (value) return value
+  }
+  return navigator.mediaDevices.getUserMedia({ video: videoOf('') })
+}
+
+// Con qué se decodifica en este teléfono: el detector del navegador si trae QR,
+// y si no ZXing.
+export async function decoderName() {
   if ('BarcodeDetector' in window) {
     const formats = await window.BarcodeDetector.getSupportedFormats().catch(() => [])
-    if (formats.includes('qr_code')) {
-      const detector = new window.BarcodeDetector({ formats: ['qr_code'] })
-      return async (canvas) => {
-        const codes = await detector.detect(canvas).catch(() => [])
-        return codes.find((code) => code?.rawValue)?.rawValue || ''
-      }
+    if (formats.includes('qr_code')) return 'BarcodeDetector'
+  }
+  return 'ZXing'
+}
+
+// Las dos devuelven el texto leído, o vacío.
+async function decoderOf() {
+  if ((await decoderName()) === 'BarcodeDetector') {
+    const detector = new window.BarcodeDetector({ formats: ['qr_code'] })
+    return async (canvas) => {
+      const codes = await detector.detect(canvas).catch(() => [])
+      return codes.find((code) => code?.rawValue)?.rawValue || ''
     }
   }
   const { BrowserQRCodeReader } = await import('@zxing/browser')
@@ -50,6 +82,31 @@ async function decoderOf() {
     const { value } = await attempt(() => reader.decodeFromCanvas(canvas))
     return value?.getText?.() || ''
   }
+}
+
+// Qué cámara quedó abierta y qué controles soporta. `getCapabilities` no existe
+// en todos los navegadores y lo que no aparece ahí no se puede pedir.
+function cameraOf(track) {
+  return {
+    deviceId: track?.getSettings?.().deviceId || '',
+    label: track?.label || '',
+    settings: track?.getSettings?.() || {},
+    capabilities: track?.getCapabilities?.() || {},
+  }
+}
+
+// Lo que este teléfono ofrece de verdad: sus cámaras, lo que entregó la que se
+// abrió y con qué se decodifica. Prende la cámara, mira y la apaga.
+export async function cameraReport(deviceId) {
+  const stream = await openStream(deviceId)
+  const report = {
+    camera: cameraOf(stream.getVideoTracks()[0]),
+    decoder: await decoderName(),
+    // Con la cámara abierta las etiquetas ya están.
+    cameras: await listCameras(),
+  }
+  for (const track of stream.getTracks()) track.stop()
+  return report
 }
 
 // Copia al lienzo el cuadro que se lee. Devuelve si quedó algo que decodificar.
@@ -64,8 +121,8 @@ function drawBox(video, canvas, ctx) {
   return true
 }
 
-async function open(video, onText) {
-  const stream = await navigator.mediaDevices.getUserMedia({ video: VIDEO })
+async function open(video, onText, deviceId) {
+  const stream = await openStream(deviceId)
   video.srcObject = stream
   await video.play()
   // El enfoque continuo, para leer de cerca. Va aparte de `getUserMedia` y
@@ -93,10 +150,13 @@ async function open(video, onText) {
   }
   requestAnimationFrame(tick)
 
-  return () => {
-    stopped = true
-    for (const track of stream.getTracks()) track.stop()
-    video.srcObject = null
+  return {
+    camera: cameraOf(stream.getVideoTracks()[0]),
+    stop: () => {
+      stopped = true
+      for (const track of stream.getTracks()) track.stop()
+      video.srcObject = null
+    },
   }
 }
 
@@ -106,10 +166,11 @@ async function open(video, onText) {
 // Por eso cada sesión espera a que la anterior termine de apagarse.
 let busy = Promise.resolve()
 
-// Enciende la cámara sobre `video` y avisa cada texto leído. Devuelve
-// `{ ready, stop }`: `stop` se puede llamar al tiro, incluso antes de que la
-// cámara alcance a prenderse, y apagarla al cerrar la pantalla es obligatorio.
-export function startScanner(video, onText) {
+// Enciende `deviceId` sobre `video` y avisa cada texto leído. Devuelve
+// `{ ready, stop }`: `ready` dice qué cámara quedó abierta, y `stop` se puede
+// llamar al tiro, incluso antes de que la cámara alcance a prenderse. Apagarla
+// al cerrar la pantalla es obligatorio.
+export function startScanner(video, onText, deviceId = '') {
   let release
   const mine = new Promise((resolve) => {
     release = resolve
@@ -120,10 +181,12 @@ export function startScanner(video, onText) {
   const ready = busy.then(async () => {
     if (stopped) {
       release()
-      return
+      return null
     }
     try {
-      off = await open(video, onText)
+      const session = await open(video, onText, deviceId)
+      off = session.stop
+      return session.camera
     } catch (err) {
       release()
       throw err
