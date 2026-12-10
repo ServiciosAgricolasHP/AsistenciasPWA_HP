@@ -106,14 +106,16 @@ export function createSyncedList({ name, order, syncKey, fullEveryDays = 1, chec
 
     const start = Date.now()
     const since = Timestamp.fromMillis(Math.max(0, deltaSince(meta, MARGIN_MS)))
+    // Un conteo no se puede servir desde la caché: sin señal falla, y ahí la
+    // puesta al día sigue sin él (`null`), que es lo mismo que no pedirlo.
     const [snap, count] = await Promise.all([
       getDocs(query(collection(db, name), where('updatedAt', '>', since))),
-      checkCount ? countAll() : null,
+      checkCount ? countAll().catch(() => null) : null,
     ])
     const changed = docsOf(snap)
     const next = changed.length ? applyChanges(data, changed, order) : data
-    const deltaReads = Math.max(1, changed.length) + (checkCount ? Math.max(1, Math.ceil(count / COUNT_BATCH)) : 0)
-    if (checkCount && count !== next.length) {
+    const deltaReads = Math.max(1, changed.length) + (count === null ? 0 : Math.max(1, Math.ceil(count / COUNT_BATCH)))
+    if (count !== null && count !== next.length) {
       const full = await readFull(today)
       return { data: full.data, reads: deltaReads + full.reads }
     }

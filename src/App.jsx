@@ -1,8 +1,9 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import { AuthProvider } from './contexts/AuthProvider.jsx'
-import Home from './screens/Home.jsx'
 import Login from './screens/Login.jsx'
+import Sheet from './screens/Sheet.jsx'
+import Today from './screens/Today.jsx'
 import NotFound from './screens/NotFound.jsx'
 
 // El basename tiene que calzar con el `base` de vite.config.js.
@@ -17,7 +18,15 @@ export default function App() {
             path="/hoy"
             element={
               <ProtectedRoute>
-                <Home />
+                <Today />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/planilla/:id"
+            element={
+              <ProtectedRoute>
+                <Sheet />
               </ProtectedRoute>
             }
           />
