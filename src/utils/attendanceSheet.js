@@ -20,9 +20,11 @@ export const STATE_LABELS = {
 
 // Cómo se identificó a la persona.
 export const ID_METHODS = ['idCard', 'companyQr', 'manual']
+// Cómo se identificó a la persona, en pantalla y en la imagen: es la
+// constancia que en el papel ocupaba la columna FIRMA.
 export const ID_METHOD_LABELS = {
-  idCard: 'Carnet',
-  companyQr: 'QR de la empresa',
+  idCard: 'QR carnet',
+  companyQr: 'QR empresa',
   manual: 'A mano',
 }
 
@@ -135,6 +137,22 @@ export function countsOf(entries) {
 // asistencias de las demás.
 export function workerIdsOf(entries) {
   return (entries || []).filter((e) => e?.workerId && !e.voidedAt).map((e) => e.workerId)
+}
+
+// La hora de un `Timestamp` como "HH:MM" en el teléfono. `deviceAt` es la
+// hora real del hecho, y es la que se muestra y la que sale en la imagen.
+export function clockOf(value) {
+  const ms = value?.toMillis?.() ?? (typeof value?.seconds === 'number' ? value.seconds * 1000 : 0)
+  if (!ms) return ''
+  return localTime(new Date(ms))
+}
+
+// Las asistencias en el orden en que se muestran: por nombre. La pantalla y la
+// imagen usan este mismo orden, así la imagen es lo que se ve.
+export function sortedEntries(entries) {
+  return [...(entries || [])].sort((a, b) =>
+    String(a?.name || '').localeCompare(String(b?.name || ''), 'es'),
+  )
 }
 
 // La fecha de hoy en el teléfono, que es la de la planilla.

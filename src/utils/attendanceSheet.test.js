@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  clockOf,
   countsOf,
   entryOf,
   headerProblem,
@@ -8,6 +9,7 @@ import {
   parseSheetId,
   sheetHeaderOf,
   sheetId,
+  sortedEntries,
   timeText,
   workerIdsOf,
 } from './attendanceSheet'
@@ -141,5 +143,34 @@ describe('el resumen de la planilla', () => {
   it('sin asistencias, todo en cero', () => {
     expect(countsOf([])).toEqual({ present: 0, late: 0, earlyLeave: 0, absent: 0 })
     expect(workerIdsOf(null)).toEqual([])
+  })
+})
+
+describe('clockOf', () => {
+  it('es la hora del teléfono de un Timestamp', () => {
+    const at = new Date(2026, 11, 10, 8, 7)
+    expect(clockOf({ toMillis: () => at.getTime() })).toBe('08:07')
+  })
+
+  it('una copia que pasó por el almacenamiento trae segundos', () => {
+    const at = new Date(2026, 11, 10, 17, 45)
+    expect(clockOf({ seconds: Math.floor(at.getTime() / 1000) })).toBe('17:45')
+  })
+
+  it('sin hora no inventa una', () => {
+    expect(clockOf(null)).toBe('')
+  })
+})
+
+describe('sortedEntries', () => {
+  it('ordena por nombre, como se muestran y como salen en la imagen', () => {
+    const list = [{ name: 'Zoe' }, { name: 'ana' }, { name: 'Ñire' }, { name: 'Bruno' }]
+    expect(sortedEntries(list).map((e) => e.name)).toEqual(['ana', 'Bruno', 'Ñire', 'Zoe'])
+  })
+
+  it('no toca la lista que recibe', () => {
+    const list = [{ name: 'Zoe' }, { name: 'Ana' }]
+    sortedEntries(list)
+    expect(list[0].name).toBe('Zoe')
   })
 })

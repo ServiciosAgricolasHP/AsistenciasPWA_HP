@@ -1,6 +1,6 @@
 import { createSyncedList } from './syncedList'
 
-// Las cuatro colecciones que esta app lee, cada una guardada en el teléfono y
+// Las colecciones que esta app lee, cada una guardada en el teléfono y
 // puesta al día con una consulta por `updatedAt`. Todas son de solo lectura:
 // las escriben TeRRa o sus Cloud Functions.
 
@@ -40,4 +40,16 @@ export const groupLeadersList = createSyncedList({
   checkCount: true,
 })
 
+// Las empresas configuradas en TeRRa: la razón social y el RUT que la imagen
+// de la planilla lleva en el pie. Es lo único que esta lista aporta, así que
+// la app funciona igual si la cuenta no puede leerla.
+export const companiesList = createSyncedList({
+  name: 'companies',
+  syncKey: 'companies',
+  fullEveryDays: 7,
+  checkCount: true,
+})
+
+// Lo que el supervisor necesita para pasar lista. Sin alguna de estas cuatro
+// no hay planilla, y por eso el paso de preparar el día existe.
 export const ALL_LISTS = [attendanceCyclesList, harvestWorkersList, qrPrefixesList, groupLeadersList]

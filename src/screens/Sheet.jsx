@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import CloseSheet from './sheet/CloseSheet.jsx'
 import RollCall from './sheet/RollCall.jsx'
+import ShareSheet from './sheet/ShareSheet.jsx'
 import ScreenLoader from '../components/ScreenLoader.jsx'
 import { ERROR_BOX, GHOST_BTN } from '../components/formStyles'
 import { useAuth } from '../contexts/AuthContext'
@@ -43,6 +44,7 @@ export default function Sheet() {
   const { id } = useParams()
   const { user, displayName } = useAuth()
   const [closing, setClosing] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const { status, sheet, pending, error } = useSheet(id)
   const { entries, pending: entriesPending } = useEntries(id)
   const day = useDayData()
@@ -147,12 +149,20 @@ export default function Sheet() {
             <Row label="Transporte" value={sheet.transportName} />
             <Row label="Ingreso" value={sheet.startTime} />
             <Row label="Salida" value={sheet.endTime} />
+            <Row label="Horas extra" value={sheet.overtimeHours} />
             <Row label="Supervisor" value={sheet.supervisorName} />
             <Row label="Estado" value={sheet.status === 'closed' ? 'Cerrada' : 'Abierta'} />
           </section>
 
           {closing ? (
             <CloseSheet entries={entries} onClose={close} onCancel={() => setClosing(false)} />
+          ) : sharing ? (
+            <ShareSheet
+              sheet={sheet}
+              entries={entries}
+              companies={day.companies}
+              onClose={() => setSharing(false)}
+            />
           ) : (
             <>
               <RollCall
@@ -166,6 +176,11 @@ export default function Sheet() {
                 onVoid={annul}
                 onRequest={requestAndAdd}
               />
+              {entries.length > 0 && (
+                <button type="button" className={GHOST_BTN} onClick={() => setSharing(true)}>
+                  Compartir la planilla
+                </button>
+              )}
               {!locked && entries.length > 0 && (
                 <button type="button" className={GHOST_BTN} onClick={() => setClosing(true)}>
                   Cerrar la planilla

@@ -1,4 +1,4 @@
-import { ID_METHOD_LABELS, STATE_LABELS, STATES } from '../../utils/attendanceSheet'
+import { clockOf, ID_METHOD_LABELS, STATE_LABELS, STATES } from '../../utils/attendanceSheet'
 import { formatRutForDisplay } from '../../utils/rutUtils'
 
 const STATE_STYLE = {
@@ -6,14 +6,6 @@ const STATE_STYLE = {
   late: 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]',
   earlyLeave: 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]',
   absent: 'bg-[var(--color-danger-soft)] text-[var(--color-danger)]',
-}
-
-// La hora del teléfono al registrar, que es la hora real del hecho.
-function timeOf(value) {
-  const ms = value?.toMillis?.() ?? (typeof value?.seconds === 'number' ? value.seconds * 1000 : 0)
-  if (!ms) return ''
-  const d = new Date(ms)
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
 // Una persona en la planilla: quién es, a qué hora quedó registrada, cómo se
@@ -30,7 +22,7 @@ export default function EntryRow({ entry, locked, onState, onVoid }) {
           <p className={`truncate font-medium ${voided ? 'line-through' : ''}`}>{entry.name || 'Sin nombre'}</p>
           <p className="truncate text-sm text-[var(--color-muted)]">
             {formatRutForDisplay(entry.rut)}
-            {timeOf(entry.deviceAt) && ` · ${timeOf(entry.deviceAt)}`}
+            {clockOf(entry.deviceAt) && ` · ${clockOf(entry.deviceAt)}`}
             {entry.idMethod && ` · ${ID_METHOD_LABELS[entry.idMethod]}`}
           </p>
           {voided && <p className="mt-1 text-xs text-[var(--color-danger)]">Anulada: {entry.voidReason}</p>}

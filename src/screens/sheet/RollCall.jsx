@@ -3,7 +3,7 @@ import AddPerson from './AddPerson.jsx'
 import EntryRow from './EntryRow.jsx'
 import ScanPanel from './ScanPanel.jsx'
 import { ERROR_BOX, GHOST_BTN, PRIMARY_BTN } from '../../components/formStyles'
-import { countsOf, entryOf, STATE_LABELS } from '../../utils/attendanceSheet'
+import { countsOf, entryOf, sortedEntries, STATE_LABELS } from '../../utils/attendanceSheet'
 import { buzz } from '../../services/scanner'
 import { resolveScan } from '../../utils/scanResolve'
 
@@ -17,7 +17,7 @@ export default function RollCall({ entries, locked, workers, prefixes, elsewhere
 
   const counts = countsOf(entries)
   const alreadyIn = new Set(entries.filter((e) => !e.voidedAt).map((e) => e.workerId))
-  const visible = [...entries].sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es'))
+  const visible = sortedEntries(entries)
 
   const add = (person) => {
     onAdd(entryOf(person))
