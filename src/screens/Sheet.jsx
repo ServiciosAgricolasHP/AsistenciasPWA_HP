@@ -1,22 +1,18 @@
-import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import RollCall from './sheet/RollCall.jsx'
 import ScreenLoader from '../components/ScreenLoader.jsx'
 import { ERROR_BOX, GHOST_BTN } from '../components/formStyles'
 import { useAuth } from '../contexts/AuthContext'
-import { getSheet } from '../services/attendanceSheets'
-import { attempt } from '../utils/attempt'
+import { useDayData } from '../hooks/useDayData'
+import { useEntries } from '../hooks/useEntries'
+import { useSheet } from '../hooks/useSheet'
+import { useTodaySheets } from '../hooks/useTodaySheets'
+import { addEntry, setEntryState, voidEntry } from '../services/attendanceSheets'
+import { requestWorker } from '../services/workerRequests'
 import { isMySheet } from '../utils/attendanceSheet'
 import { dateLabel } from '../utils/dates'
 import { errorText } from '../utils/errorText'
-
-async function load(setState, id) {
-  const { value, error } = await attempt(() => getSheet(id))
-  if (error) {
-    setState({ status: 'error', sheet: null, error })
-    return
-  }
-  setState(value ? { status: 'ready', sheet: value, error: null } : { status: 'missing', sheet: null, error: null })
-}
+import { normalizeRut } from '../utils/rutUtils'
 
 const Row = ({ label, value }) =>
   value ? (
@@ -26,18 +22,61 @@ const Row = ({ label, value }) =>
     </div>
   ) : null
 
-// Una planilla: el encabezado y quiénes están. Pasar lista entra acá.
+// Dónde más está hoy cada persona, entre las planillas de esta cuenta. Las de
+// otros supervisores no se pueden leer: las reglas solo dejan ver las propias.
+function elsewhereOf(sheets, currentId) {
+  const map = new Map()
+  for (const s of sheets) {
+    if (s.id === currentId) continue
+    for (const workerId of s.workerIds || []) {
+      if (!map.has(workerId)) map.set(workerId, s.faenaName || s.faenaId)
+    }
+  }
+  return map
+}
+
+// Una planilla: el encabezado y quiénes están.
 export default function Sheet() {
   const { id } = useParams()
-  const { user } = useAuth()
-  const [state, setState] = useState({ status: 'loading', sheet: null, error: null })
-
-  useEffect(() => {
-    load(setState, id)
-  }, [id])
+  const { user, displayName } = useAuth()
+  const { status, sheet, pending, error } = useSheet(id)
+  const { entries, pending: entriesPending } = useEntries(id)
+  const day = useDayData()
+  const today = useTodaySheets(sheet?.date, user?.uid)
 
   const mine = isMySheet(id, user?.uid)
-  const sheet = state.sheet
+  const locked = !mine || sheet?.status === 'closed'
+
+  const add = (entry) => addEntry(id, entry, [...entries, entry], user.uid)
+
+  const changeState = (entry, state) =>
+    setEntryState(id, entry.workerId, state, entries.map((e) => (e.id === entry.id ? { ...e, state } : e)), user.uid)
+
+  const annul = (entry, reason) =>
+    voidEntry(id, entry.workerId, reason, entries.map((e) => (e.id === entry.id ? { ...e, voidedAt: true } : e)), user.uid)
+
+  // Alguien sin ficha: se pide el alta y su asistencia queda apuntando a la
+  // solicitud. El id es su RUT normalizado, que es con lo que la oficina crea
+  // la ficha.
+  const requestAndAdd = (rut) => {
+    const workerRequestId = requestWorker({
+      rut,
+      idMethod: 'manual',
+      sheetId: id,
+      uid: user.uid,
+      requestedByName: displayName,
+    })
+    const entry = {
+      workerId: normalizeRut(rut),
+      rut: normalizeRut(rut),
+      name: '',
+      idType: 'rut',
+      idMethod: 'manual',
+      state: 'present',
+      workerRequestId,
+    }
+    add(entry)
+  }
 
   return (
     <main className="flex h-full flex-col gap-4 p-5">
@@ -51,20 +90,24 @@ export default function Sheet() {
         </Link>
       </header>
 
-      {state.status === 'loading' && <ScreenLoader label="Abriendo la planilla…" />}
+      {(pending || entriesPending) && (
+        <p className="rounded-lg bg-[var(--color-warning-soft)] px-3 py-2 text-sm text-[var(--color-warning)]">
+          Sin confirmar del servidor: queda guardado en el teléfono y sube solo cuando vuelva la señal.
+        </p>
+      )}
 
-      {state.status === 'error' && <p className={ERROR_BOX}>{errorText(state.error, 'No se pudo abrir la planilla.')}</p>}
+      {status === 'loading' && <ScreenLoader label="Abriendo la planilla…" />}
 
-      {state.status === 'missing' && (
+      {status === 'error' && <p className={ERROR_BOX}>{errorText(error, 'No se pudo abrir la planilla.')}</p>}
+
+      {status === 'missing' && (
         <p className={ERROR_BOX}>Esta planilla no existe, o todavía no llegó a este teléfono.</p>
       )}
 
-      {state.status === 'ready' && (
+      {status === 'ready' && (
         <>
           {!mine && (
-            <p className={ERROR_BOX}>
-              Esta planilla es de otra cuenta: puedes verla, pero no escribir en ella.
-            </p>
+            <p className={ERROR_BOX}>Esta planilla es de otra cuenta: puedes verla, pero no escribir en ella.</p>
           )}
 
           <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
@@ -80,9 +123,16 @@ export default function Sheet() {
             <Row label="Estado" value={sheet.status === 'closed' ? 'Cerrada' : 'Abierta'} />
           </section>
 
-          <section className="flex flex-1 items-center justify-center text-center">
-            <p className="text-sm text-[var(--color-muted)]">Todavía no hay asistencias en esta planilla.</p>
-          </section>
+          <RollCall
+            entries={entries}
+            locked={locked}
+            workers={day.workers}
+            elsewhere={elsewhereOf(today.sheets, id)}
+            onAdd={add}
+            onState={changeState}
+            onVoid={annul}
+            onRequest={requestAndAdd}
+          />
         </>
       )}
     </main>

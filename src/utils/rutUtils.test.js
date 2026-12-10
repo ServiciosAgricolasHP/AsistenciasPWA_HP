@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  rutState,
   cleanRutForStorage,
   formatRutForDisplay,
   idTypeOf,
@@ -119,5 +120,24 @@ describe('formatRutForDisplay', () => {
   it('es idempotente', () => {
     const una = formatRutForDisplay('12345678-5')
     expect(formatRutForDisplay(una)).toBe(una)
+  })
+})
+
+describe('rutState', () => {
+  it('distingue un RUT válido de uno con el dígito cambiado', () => {
+    expect(rutState('12.345.678-5')).toBe('ok')
+    expect(rutState('12345678-9')).toBe('badDv')
+    expect(rutState('9999999-5')).toBe('badDv')
+  })
+
+  it('lo que todavía no tiene forma de RUT está incompleto', () => {
+    expect(rutState('12345678')).toBe('incomplete')
+    expect(rutState('ana')).toBe('incomplete')
+    expect(rutState('')).toBe('incomplete')
+    expect(rutState(null)).toBe('incomplete')
+  })
+
+  it('el identificador de extranjero cuenta como válido', () => {
+    expect(rutState('12345678-H')).toBe('ok')
   })
 })

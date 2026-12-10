@@ -64,3 +64,15 @@ export function cleanRutForStorage(value) {
 export function idTypeOf(rut) {
   return isForeignRut(rut) ? 'foreign' : 'rut'
 }
+
+// En qué está un RUT que se está escribiendo:
+// - "ok": válido;
+// - "badDv": tiene forma de RUT pero el dígito verificador no calza, que es
+//   el error de transcripción típico al copiar de una hoja;
+// - "incomplete": todavía no tiene forma de RUT.
+export function rutState(value) {
+  const r = normalizeRut(value)
+  if (!r) return 'incomplete'
+  if (validateRut(r)) return 'ok'
+  return /^\d{1,9}-[0-9KBH]$/.test(r) ? 'badDv' : 'incomplete'
+}
