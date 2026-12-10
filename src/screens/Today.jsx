@@ -9,6 +9,7 @@ import { useDayData } from '../hooks/useDayData'
 import { useTodaySheets } from '../hooks/useTodaySheets'
 import { openSheet } from '../services/attendanceSheets'
 import { rememberText } from '../services/localPrefs'
+import { writeLog } from '../services/logger'
 import { attempt } from '../utils/attempt'
 import { sheetHeaderOf, todayOf } from '../utils/attendanceSheet'
 import { openCycles, treeOf } from '../utils/attendanceTree'
@@ -44,10 +45,24 @@ export default function Today() {
       setError(errorText(err, 'No se pudo abrir la planilla.'))
       return
     }
+    const { sheet, created } = value
     rememberText('laborText', header.laborText)
     rememberText('transportName', header.transportName)
-    sheets.remember(value)
-    navigate(`/planilla/${value.id}`)
+    // Abrir una planilla queda en la auditoría; cada asistencia no, que son
+    // decenas por día y su registro es la asistencia misma.
+    if (created) {
+      writeLog({
+        action: 'create',
+        entity: 'attendanceSheet',
+        entityId: sheet.id,
+        uid: user.uid,
+        email: user.email,
+        userName: displayName,
+        after: { date, faenaId: sheet.faenaId, faenaName: sheet.faenaName, cycleId: sheet.cycleId },
+      })
+    }
+    sheets.remember(sheet)
+    navigate(`/planilla/${sheet.id}`)
   }
 
   return (

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import CloseSheet from './sheet/CloseSheet.jsx'
 import RollCall from './sheet/RollCall.jsx'
 import ScreenLoader from '../components/ScreenLoader.jsx'
 import { ERROR_BOX, GHOST_BTN } from '../components/formStyles'
@@ -7,9 +9,10 @@ import { useDayData } from '../hooks/useDayData'
 import { useEntries } from '../hooks/useEntries'
 import { useSheet } from '../hooks/useSheet'
 import { useTodaySheets } from '../hooks/useTodaySheets'
-import { addEntry, setEntryState, voidEntry } from '../services/attendanceSheets'
+import { addEntry, closeSheet, setEntryState, voidEntry } from '../services/attendanceSheets'
+import { writeLog } from '../services/logger'
 import { requestWorker } from '../services/workerRequests'
-import { isMySheet } from '../utils/attendanceSheet'
+import { countsOf, isMySheet } from '../utils/attendanceSheet'
 import { dateLabel } from '../utils/dates'
 import { errorText } from '../utils/errorText'
 import { normalizeRut } from '../utils/rutUtils'
@@ -39,6 +42,7 @@ function elsewhereOf(sheets, currentId) {
 export default function Sheet() {
   const { id } = useParams()
   const { user, displayName } = useAuth()
+  const [closing, setClosing] = useState(false)
   const { status, sheet, pending, error } = useSheet(id)
   const { entries, pending: entriesPending } = useEntries(id)
   const day = useDayData()
@@ -52,8 +56,32 @@ export default function Sheet() {
   const changeState = (entry, state) =>
     setEntryState(id, entry.workerId, state, entries.map((e) => (e.id === entry.id ? { ...e, state } : e)), user.uid)
 
-  const annul = (entry, reason) =>
+  const audit = (action, extra) =>
+    writeLog({
+      action,
+      entity: 'attendanceSheet',
+      entityId: id,
+      uid: user.uid,
+      email: user.email,
+      userName: displayName,
+      ...extra,
+    })
+
+  // Anular deja registro en la auditoría: es el único cambio que le saca a
+  // alguien una asistencia ya tomada.
+  const annul = (entry, reason) => {
     voidEntry(id, entry.workerId, reason, entries.map((e) => (e.id === entry.id ? { ...e, voidedAt: true } : e)), user.uid)
+    audit('update', {
+      changes: { 'entries.voided': { from: '', to: entry.workerId } },
+      meta: { workerId: entry.workerId, workerRut: entry.rut, voidReason: reason },
+    })
+  }
+
+  const close = () => {
+    closeSheet(id, entries, user.uid)
+    audit('update', { changes: { status: { from: 'open', to: 'closed' } }, meta: { counts: countsOf(entries) } })
+    setClosing(false)
+  }
 
   // Alguien sin ficha: se pide el alta y su asistencia queda apuntando a la
   // solicitud. El id es su RUT normalizado, que es con lo que la oficina crea
@@ -123,16 +151,27 @@ export default function Sheet() {
             <Row label="Estado" value={sheet.status === 'closed' ? 'Cerrada' : 'Abierta'} />
           </section>
 
-          <RollCall
-            entries={entries}
-            locked={locked}
-            workers={day.workers}
-            elsewhere={elsewhereOf(today.sheets, id)}
-            onAdd={add}
-            onState={changeState}
-            onVoid={annul}
-            onRequest={requestAndAdd}
-          />
+          {closing ? (
+            <CloseSheet entries={entries} onClose={close} onCancel={() => setClosing(false)} />
+          ) : (
+            <>
+              <RollCall
+                entries={entries}
+                locked={locked}
+                workers={day.workers}
+                elsewhere={elsewhereOf(today.sheets, id)}
+                onAdd={add}
+                onState={changeState}
+                onVoid={annul}
+                onRequest={requestAndAdd}
+              />
+              {!locked && entries.length > 0 && (
+                <button type="button" className={GHOST_BTN} onClick={() => setClosing(true)}>
+                  Cerrar la planilla
+                </button>
+              )}
+            </>
+          )}
         </>
       )}
     </main>

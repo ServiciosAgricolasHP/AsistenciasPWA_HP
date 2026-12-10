@@ -36,11 +36,12 @@ export async function listMySheetsOfDay(date, uid) {
 
 // Abre la planilla del día: si ya existe la devuelve, y si no la crea. El id
 // es determinístico, así que volver a entrar el mismo día en la misma faena
-// cae sobre la misma planilla y un doble toque no crea una segunda.
+// cae sobre la misma planilla y un doble toque no crea una segunda. Devuelve
+// `created` porque solo una planilla nueva deja registro en la auditoría.
 export async function openSheet({ date, faenaId, uid, supervisorName, header }) {
   const id = sheetId(date, faenaId, uid)
   const existing = await getSheet(id)
-  if (existing) return existing
+  if (existing) return { sheet: existing, created: false }
 
   const sheet = {
     ...header,
@@ -57,7 +58,7 @@ export async function openSheet({ date, faenaId, uid, supervisorName, header }) 
     updatedBy: uid,
   }
   fireAndForget(setDoc(sheetRef(id), sheet))
-  return { id, ...sheet }
+  return { sheet: { id, ...sheet }, created: true }
 }
 
 // Cambia el encabezado de una planilla abierta. La fecha, la faena y el
@@ -119,5 +120,19 @@ export function voidEntry(id, workerId, reason, entries, uid) {
     { voidedAt: serverTimestamp(), voidedBy: uid, voidReason: reason },
     entries,
     uid,
+  )
+}
+
+// Cierra la planilla. Desde acá no se vuelve a abrir: la regla solo deja
+// escribir mientras `status` es "open", así que corregir una planilla cerrada
+// es cosa de la oficina, y queda en la auditoría.
+export function closeSheet(id, entries, uid) {
+  fireAndForget(
+    updateDoc(sheetRef(id), {
+      ...summaryOf(entries, uid),
+      status: 'closed',
+      closedAt: serverTimestamp(),
+      closedBy: uid,
+    }),
   )
 }
