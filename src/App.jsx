@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import { AuthProvider } from './contexts/AuthProvider.jsx'
+import CameraCheck from './screens/CameraCheck.jsx'
 import Login from './screens/Login.jsx'
 import Sheet from './screens/Sheet.jsx'
 import Today from './screens/Today.jsx'
@@ -27,6 +28,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Sheet />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/camara"
+            element={
+              <ProtectedRoute>
+                <CameraCheck />
               </ProtectedRoute>
             }
           />

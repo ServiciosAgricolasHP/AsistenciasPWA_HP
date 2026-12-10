@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import PrepareDayForm from './today/PrepareDayForm.jsx'
 import SheetCard from './today/SheetCard.jsx'
 import ScreenLoader from '../components/ScreenLoader.jsx'
@@ -120,6 +120,12 @@ export default function Today() {
             <button type="button" onClick={day.reload} className="underline">
               Volver a bajar las listas
             </button>
+            {/* Para cuando la cámara de un teléfono no enfoca el carnet. */}
+            <p>
+              <Link to="/camara" className="underline">
+                Revisar la cámara
+              </Link>
+            </p>
             {/* La versión, para saber de una mirada si el teléfono ya tiene la última. */}
             <p>{APP_VERSION}</p>
           </footer>
