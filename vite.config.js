@@ -9,22 +9,22 @@ import { readFileSync } from 'node:fs'
 // con el `basename` del router (src/App.jsx): si no, la página sale en blanco.
 const BASE = '/AsistenciasPWA_HP/'
 
-// Versión del encabezado: mayor y menor salen del "version" de package.json; el
-// último número es la cantidad de commits, sin contar merges, desde el último
-// commit que cambió esa línea. Fuera de un repo git, o con un historial
-// incompleto (un clone shallow en CI), el conteo vale 0 y el build no falla.
+// La versión: el número mayor sale del "version" de package.json y el segundo
+// es la cantidad de commits, sin contar merges. Dos números y no tres, porque
+// acá cada commit es la versión: no hay hitos que numerar aparte. Fuera de un
+// repo git, o con un historial incompleto (un clone shallow en CI), el conteo
+// vale 0 y el build no falla.
 const pkgVersion = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
-const [major, minor] = pkgVersion.split('.')
+const [major] = pkgVersion.split('.')
 const git = (args) => execFileSync('git', args, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
 const commitCount = (() => {
   try {
-    const base = git(['log', '-1', '--format=%H', '-G"version":', '--', 'package.json'])
-    return (base && git(['rev-list', '--count', '--no-merges', `${base}..HEAD`])) || '0'
+    return git(['rev-list', '--count', '--no-merges', 'HEAD']) || '0'
   } catch {
     return '0'
   }
 })()
-const APP_VERSION = `v${major}.${minor}.${commitCount}`
+const APP_VERSION = `v${major}.${commitCount}`
 const branch = (() => {
   try {
     return git(['rev-parse', '--abbrev-ref', 'HEAD'])

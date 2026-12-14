@@ -39,6 +39,7 @@ import {
   writeBatch as fsWriteBatch,
 } from 'firebase/firestore'
 import { auth, db } from '../firebase'
+import { APP_VERSION } from '../utils/appVersion'
 import { localIsoDate } from '../utils/dates'
 import { readStoredJson, storedKeys, writeStored, writeStoredJson } from '../utils/browserStorage'
 import {
@@ -137,7 +138,7 @@ async function send(pending) {
       userId: pending.userId,
       env,
       app: APP,
-      appVersion: typeof __APP_VERSION__ === 'undefined' ? '' : __APP_VERSION__,
+      appVersion: APP_VERSION,
       updatedAt: serverTimestamp(),
       expiresAt: Timestamp.fromDate(expires),
       flushes: increment(1),

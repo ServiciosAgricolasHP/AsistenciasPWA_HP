@@ -26,3 +26,15 @@ export function savedCompanyId() {
 export function rememberCompany(id) {
   writeStored(COMPANY_KEY, String(id || ''))
 }
+
+// Con qué cámara se escanea. Un teléfono con varios lentes atrás no siempre
+// abre el bueno, y la elección vale para ese teléfono y no para la cuenta.
+const CAMERA_KEY = 'asistencia.camera'
+
+export function savedCameraId() {
+  return readStored(CAMERA_KEY, '')
+}
+
+export function rememberCamera(deviceId) {
+  writeStored(CAMERA_KEY, String(deviceId || ''))
+}
