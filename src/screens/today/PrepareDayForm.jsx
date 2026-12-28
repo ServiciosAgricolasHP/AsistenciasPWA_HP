@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import CyclePicker from './CyclePicker.jsx'
+import CyclePicker from '../../components/CyclePicker.jsx'
 import { CHIP, ERROR_BOX, FIELD, LABEL, PRIMARY_BTN } from '../../components/formStyles'
 import { recentTexts } from '../../services/localPrefs'
 import { headerProblem, localTime } from '../../utils/attendanceSheet'

@@ -1,5 +1,5 @@
-import { laborsOf } from '../../utils/attendanceTree'
-import { FIELD, LABEL } from '../../components/formStyles'
+import { laborsOf } from '../utils/attendanceTree'
+import { FIELD, LABEL } from './formStyles'
 
 // Faena → subfaena → ciclo → labor, desde el árbol de `attendanceCycles`. La
 // faena es lo único obligatorio: puede no haber un ciclo abierto y la labor
