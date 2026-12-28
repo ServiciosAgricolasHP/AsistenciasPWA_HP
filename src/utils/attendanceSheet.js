@@ -71,17 +71,28 @@ export function localTime(date = new Date()) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-// El encabezado de la planilla, con las mayúsculas ya corregidas:
+// Las horas extra del grupo: un número mayor que cero, o null cuando no hay.
+// La coma separa los decimales, como en Chile y como las escribe el teclado
+// del teléfono ("1,5").
+export function hoursOf(value) {
+  const clean = text(value).replace(',', '.')
+  const n = Number(clean)
+  if (!clean || !Number.isFinite(n) || n <= 0) return null
+  return n
+}
+
+// Lo que se puede corregir del encabezado, con las mayúsculas ya arregladas.
+// La faena no está: es parte del id de la planilla y la regla rechaza
+// cambiarla.
 // - `transportName` es el nombre del conductor, un nombre de registro;
 // - `laborText` es la labor del día escrita a mano, que no se normaliza: pasa
 //   por `unshout`, que la corrige solo si viene entera en mayúsculas. No hay
 //   catálogo ni lista: lo que la hace entendible es quién la manda y lo que
 //   escribió, y eso queda en `supervisorName` y `groupLeader`, al lado.
-export function sheetHeaderOf(form) {
+export function editableHeaderOf(form) {
   return {
     cycleId: text(form.cycleId),
     laborId: text(form.laborId),
-    faenaName: text(form.faenaName),
     subfaenaName: text(form.subfaenaName),
     cycleLabel: text(form.cycleLabel),
     laborName: text(form.laborName),
@@ -90,8 +101,28 @@ export function sheetHeaderOf(form) {
     laborText: unshout(text(form.laborText)),
     startTime: timeText(form.startTime),
     endTime: timeText(form.endTime),
+    overtimeHours: hoursOf(form.overtimeHours),
     notes: unshout(text(form.notes)),
   }
+}
+
+// El encabezado con el que nace la planilla: lo que se corrige, más la faena.
+export function sheetHeaderOf(form) {
+  return { faenaName: text(form.faenaName), ...editableHeaderOf(form) }
+}
+
+// Lo que cambió entre dos encabezados, con la forma que guarda la auditoría:
+// un campo por cada cosa distinta, con el valor anterior y el nuevo. Un campo
+// que no estaba cuenta como vacío.
+export function headerChangesOf(before, after) {
+  const changes = {}
+  for (const field of Object.keys(after || {})) {
+    const from = (before || {})[field] ?? ''
+    const to = after[field] ?? ''
+    if (String(from) === String(to)) continue
+    changes[field] = { from, to }
+  }
+  return changes
 }
 
 // Lo que le falta al encabezado para poder empezar, o null. La faena es lo

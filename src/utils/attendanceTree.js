@@ -41,6 +41,21 @@ export function laborsOf(cycle) {
   return (cycle?.labors || []).filter((l) => l?.id)
 }
 
+// Dónde cuelga un ciclo en el árbol: la faena y la subfaena que lo llevan. Es
+// lo que deja preseleccionarlo al corregir una planilla, que guarda el id del
+// ciclo y no el de su subfaena.
+export function placeOfCycle(tree, cycleId) {
+  if (!cycleId) return null
+  for (const faena of tree || []) {
+    for (const subfaena of faena.subfaenas || []) {
+      if ((subfaena.cycles || []).some((c) => c?.id === cycleId)) {
+        return { faenaId: faena.id, subfaenaId: subfaena.id }
+      }
+    }
+  }
+  return null
+}
+
 // La nómina del ciclo: con quiénes se contaba. Es lo que deja marcar a alguien
 // `absent`, porque hay una lista con la cual comparar.
 export function cycleWorkersOf(cycle) {

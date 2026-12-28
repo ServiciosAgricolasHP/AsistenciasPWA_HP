@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import CloseSheet from './sheet/CloseSheet.jsx'
+import EditHeader from './sheet/EditHeader.jsx'
 import RollCall from './sheet/RollCall.jsx'
 import ShareSheet from './sheet/ShareSheet.jsx'
 import ScreenLoader from '../components/ScreenLoader.jsx'
@@ -11,10 +12,12 @@ import { useDayData } from '../hooks/useDayData'
 import { useEntries } from '../hooks/useEntries'
 import { useSheet } from '../hooks/useSheet'
 import { useTodaySheets } from '../hooks/useTodaySheets'
-import { addEntry, closeSheet, setEntryState, voidEntry } from '../services/attendanceSheets'
+import { addEntry, closeSheet, setEntryState, updateHeader, voidEntry } from '../services/attendanceSheets'
+import { rememberText } from '../services/localPrefs'
 import { writeLog } from '../services/logger'
 import { requestWorker } from '../services/workerRequests'
 import { countsOf, isMySheet } from '../utils/attendanceSheet'
+import { openCycles, treeOf } from '../utils/attendanceTree'
 import { dateLabel } from '../utils/dates'
 import { errorText } from '../utils/errorText'
 import { normalizeRut } from '../utils/rutUtils'
@@ -46,6 +49,7 @@ export default function Sheet() {
   const { user, displayName } = useAuth()
   const [closing, setClosing] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const [editing, setEditing] = useState(false)
   const { status, sheet, pending, error } = useSheet(id)
   const { entries, pending: entriesPending } = useEntries(id)
   const day = useDayData()
@@ -53,6 +57,8 @@ export default function Sheet() {
 
   const mine = isMySheet(id, user?.uid)
   const locked = !mine || sheet?.status === 'closed'
+  const inPanel = editing || closing || sharing
+  const tree = treeOf(openCycles(day.cycles))
 
   const add = (entry) => addEntry(id, entry, [...entries, entry], user.uid)
 
@@ -78,6 +84,16 @@ export default function Sheet() {
       changes: { 'entries.voided': { from: '', to: entry.workerId } },
       meta: { workerId: entry.workerId, workerRut: entry.rut, voidReason: reason },
     })
+  }
+
+  // Corregir el encabezado de una planilla abierta. Lo que quedó mal al
+  // prepararla se arregla acá, y el cambio queda en la auditoría.
+  const saveHeader = (header, changes) => {
+    updateHeader(id, header, user.uid)
+    rememberText('laborText', header.laborText)
+    rememberText('transportName', header.transportName)
+    audit('update', { changes })
+    setEditing(false)
   }
 
   const close = () => {
@@ -144,21 +160,41 @@ export default function Sheet() {
             <p className={ERROR_BOX}>Esta planilla es de otra cuenta: puedes verla, pero no escribir en ella.</p>
           )}
 
-          <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-            <Row label="Subfaena" value={sheet.subfaenaName} />
-            <Row label="Ciclo" value={sheet.cycleLabel} />
-            <Row label="Labor del ciclo" value={sheet.laborName} />
-            <Row label="Labor del día" value={sheet.laborText} />
-            <Row label="Personal (grupo de)" value={sheet.groupLeader} />
-            <Row label="Transporte" value={sheet.transportName} />
-            <Row label="Ingreso" value={sheet.startTime} />
-            <Row label="Salida" value={sheet.endTime} />
-            <Row label="Horas extra" value={sheet.overtimeHours} />
-            <Row label="Supervisor" value={sheet.supervisorName} />
-            <Row label="Estado" value={sheet.status === 'closed' ? 'Cerrada' : 'Abierta'} />
-          </section>
+          {!inPanel && (
+            <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <Row label="Subfaena" value={sheet.subfaenaName} />
+              <Row label="Ciclo" value={sheet.cycleLabel} />
+              <Row label="Labor del ciclo" value={sheet.laborName} />
+              <Row label="Labor del día" value={sheet.laborText} />
+              <Row label="Personal (grupo de)" value={sheet.groupLeader} />
+              <Row label="Transporte" value={sheet.transportName} />
+              <Row label="Ingreso" value={sheet.startTime} />
+              <Row label="Salida" value={sheet.endTime} />
+              <Row label="Horas extra" value={sheet.overtimeHours} />
+              <Row label="Observaciones" value={sheet.notes} />
+              <Row label="Supervisor" value={sheet.supervisorName} />
+              <Row label="Estado" value={sheet.status === 'closed' ? 'Cerrada' : 'Abierta'} />
+              {!locked && (
+                <button
+                  type="button"
+                  className={`${GHOST_BTN} mt-3 w-full`}
+                  onClick={() => setEditing(true)}
+                >
+                  Corregir el encabezado
+                </button>
+              )}
+            </section>
+          )}
 
-          {closing ? (
+          {editing ? (
+            <EditHeader
+              sheet={sheet}
+              tree={tree}
+              leaders={day.leaders}
+              onSave={saveHeader}
+              onCancel={() => setEditing(false)}
+            />
+          ) : closing ? (
             <CloseSheet entries={entries} onClose={close} onCancel={() => setClosing(false)} />
           ) : sharing ? (
             <ShareSheet
