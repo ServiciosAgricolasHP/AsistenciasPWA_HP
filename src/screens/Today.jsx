@@ -74,7 +74,9 @@ export default function Today() {
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-lg font-semibold">{dateLabel(date)}</h1>
-          <p className="truncate text-sm text-[var(--color-muted)]">{displayName}</p>
+          <p className="truncate text-sm text-[var(--color-muted)]">
+            {[displayName, APP_VERSION].filter(Boolean).join(' · ')}
+          </p>
         </div>
         <button type="button" onClick={logout} className={`${GHOST_BTN} shrink-0`}>
           Salir
@@ -131,8 +133,6 @@ export default function Today() {
                 Revisar la cámara
               </Link>
             </p>
-            {/* La versión, para saber de una mirada si el teléfono ya tiene la última. */}
-            <p>{APP_VERSION}</p>
           </footer>
         </>
       )}
