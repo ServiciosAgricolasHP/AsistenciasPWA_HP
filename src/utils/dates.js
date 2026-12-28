@@ -12,6 +12,17 @@ export function localIsoDate(date = new Date()) {
   return `${d.getFullYear()}-${mm}-${dd}`
 }
 
+// La fecha `YYYY-MM-DD` corrida en días, para pasar de un día al otro sin
+// pasar por UTC. Devuelve "" si la fecha no es válida.
+export function shiftDate(iso, days) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''))
+  if (!m) return ''
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  if (Number.isNaN(d.getTime())) return ''
+  d.setDate(d.getDate() + days)
+  return localIsoDate(d)
+}
+
 const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 const MONTHS = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  canEditSheet,
   clockOf,
   countsByLabor,
   countsOf,
@@ -17,6 +18,7 @@ import {
   parseSheetId,
   sheetHeaderOf,
   sheetId,
+  sheetsInOrder,
   sortedEntries,
   timeText,
   uploadGapText,
@@ -316,5 +318,51 @@ describe('la labor de cada persona', () => {
       { labor: 'Amarre', count: 2 },
       { labor: 'Riego', count: 1 },
     ])
+  })
+})
+
+describe('el orden de las planillas del día', () => {
+  const sheets = [
+    { id: 's3', faenaName: 'Santa Rosa', supervisorName: 'Ana' },
+    { id: 's1', faenaName: 'El Peumo', supervisorName: 'Luis' },
+    { id: 's2', faenaName: 'El Peumo', supervisorName: 'Ana' },
+  ]
+
+  it('ordena por faena y, dentro de la faena, por supervisor', () => {
+    expect(sheetsInOrder(sheets).map((s) => s.id)).toEqual(['s2', 's1', 's3'])
+  })
+
+  it('una planilla sin nombre de faena se ordena por su id de faena', () => {
+    const sinNombre = [{ id: 'a', faenaId: 'zeta' }, { id: 'b', faenaId: 'alfa' }]
+    expect(sheetsInOrder(sinNombre).map((s) => s.id)).toEqual(['b', 'a'])
+  })
+
+  it('no toca la lista que recibe, y sin lista devuelve una vacía', () => {
+    const original = [...sheets]
+    sheetsInOrder(sheets)
+    expect(sheets).toEqual(original)
+    expect(sheetsInOrder(null)).toEqual([])
+  })
+})
+
+describe('quién puede escribir en una planilla', () => {
+  const id = '2026-12-28__f1__u1'
+
+  it('su supervisor, mientras está abierta', () => {
+    expect(canEditSheet({ id, uid: 'u1', role: 'harvest', status: 'open' })).toBe(true)
+    expect(canEditSheet({ id, uid: 'u1', role: 'harvest', status: 'closed' })).toBe(false)
+  })
+
+  it('no la de otro supervisor', () => {
+    expect(canEditSheet({ id, uid: 'u2', role: 'harvest', status: 'open' })).toBe(false)
+  })
+
+  it('un admin, cualquiera y también cerrada', () => {
+    expect(canEditSheet({ id, uid: 'u2', role: 'admin', status: 'closed' })).toBe(true)
+    expect(canEditSheet({ id, uid: 'u2', role: 'Admin', status: 'open' })).toBe(true)
+  })
+
+  it('sin cuenta, nadie', () => {
+    expect(canEditSheet({ id, uid: '', role: '', status: 'open' })).toBe(false)
   })
 })

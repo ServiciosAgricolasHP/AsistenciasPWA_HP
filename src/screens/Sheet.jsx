@@ -6,7 +6,7 @@ import RollCall from './sheet/RollCall.jsx'
 import ShareSheet from './sheet/ShareSheet.jsx'
 import ScreenLoader from '../components/ScreenLoader.jsx'
 import SyncBadge from '../components/SyncBadge.jsx'
-import { ERROR_BOX, GHOST_BTN } from '../components/formStyles'
+import { ERROR_BOX, GHOST_BTN, WARN_BOX } from '../components/formStyles'
 import { useAuth } from '../contexts/AuthContext'
 import { useDayData } from '../hooks/useDayData'
 import { useEntries } from '../hooks/useEntries'
@@ -23,11 +23,12 @@ import {
 import { rememberText } from '../services/localPrefs'
 import { writeLog } from '../services/logger'
 import { requestWorker } from '../services/workerRequests'
-import { countsOf, isMySheet, laborsOfSheet } from '../utils/attendanceSheet'
+import { canEditSheet, countsOf, isMySheet, laborsOfSheet } from '../utils/attendanceSheet'
 import { openCycles, treeOf } from '../utils/attendanceTree'
 import { dateLabel } from '../utils/dates'
 import { errorText } from '../utils/errorText'
 import { normalizeRut } from '../utils/rutUtils'
+import { isAdminRole } from '../utils/userAccounts'
 
 const Row = ({ label, value }) =>
   value ? (
@@ -38,7 +39,7 @@ const Row = ({ label, value }) =>
   ) : null
 
 // Dónde más está hoy cada persona, entre las planillas de esta cuenta. Las de
-// otros supervisores no se pueden leer: las reglas solo dejan ver las propias.
+// otros supervisores no entran: la pantalla consulta solo las propias.
 function elsewhereOf(sheets, currentId) {
   const map = new Map()
   for (const s of sheets) {
@@ -63,7 +64,11 @@ export default function Sheet() {
   const today = useTodaySheets(sheet?.date, user?.uid)
 
   const mine = isMySheet(id, user?.uid)
-  const locked = !mine || sheet?.status === 'closed'
+  // Un admin ve y corrige cualquier planilla, abierta o cerrada: las reglas ya
+  // se lo permiten y cada cambio queda en la auditoría a su nombre. Un
+  // supervisor, solo la suya y mientras está abierta.
+  const admin = isAdminRole(user?.role)
+  const locked = !canEditSheet({ id, uid: user?.uid, role: user?.role, status: sheet?.status })
   const inPanel = editing || closing || sharing
   // Las labores que hay en la planilla: con más de una, la tarjeta las muestra
   // todas, porque la del encabezado ya no es la de todo el grupo.
@@ -173,8 +178,19 @@ export default function Sheet() {
 
       {status === 'ready' && (
         <>
-          {!mine && (
+          {!mine && !admin && (
             <p className={ERROR_BOX}>Esta planilla es de otra cuenta: puedes verla, pero no escribir en ella.</p>
+          )}
+
+          {!mine && admin && (
+            <p className={WARN_BOX}>
+              Planilla de {sheet.supervisorName || 'otro supervisor'}. La corriges como
+              administrador: cada cambio queda en la auditoría a tu nombre.
+            </p>
+          )}
+
+          {admin && sheet.status === 'closed' && (
+            <p className={WARN_BOX}>Esta planilla está cerrada. Se corrige tal como está, sin reabrirla.</p>
           )}
 
           {!inPanel && (
@@ -240,7 +256,7 @@ export default function Sheet() {
                   Compartir la planilla
                 </button>
               )}
-              {!locked && entries.length > 0 && (
+              {!locked && sheet.status === 'open' && entries.length > 0 && (
                 <button type="button" className={GHOST_BTN} onClick={() => setClosing(true)}>
                   Cerrar la planilla
                 </button>

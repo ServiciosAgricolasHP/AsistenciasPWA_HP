@@ -39,6 +39,9 @@ vino.
   `getFirestore(app, "hpdatabase")`.
 - El rol de las cuentas de esta app es **`harvest`** ("Terreno" en pantalla). Se
   crean desde Usuarios en TeRRa; **sin registro público**.
+- **Una cuenta `admin` también entra**: ve las planillas de cualquier
+  supervisor, eligiendo el día, y las corrige aunque estén cerradas. Lo que se
+  lo permite son las reglas (`isStaff`), no la interfaz.
 - Lo que esta app lee: `attendanceCycles` (el árbol de faenas y ciclos, **sin
   montos**), `harvestWorkers` (la ficha esencial), `qrPrefixes` (los padrones) y
   `groupLeader`. **`cycles`, `worker`, `workdays` y `payrolls` no se leen**: un
@@ -151,6 +154,11 @@ se salta el archivo entero sin avisar:
 ## Despliegue
 
 - GitHub Pages: `https://serviciosagricolashp.github.io/AsistenciasPWA_HP/`
+- **Cada push a `main` publica** (`.github/workflows/deploy.yml`): el Action
+  corre el lint y los tests, construye con las `VITE_FIREBASE_*` que están
+  cargadas como secrets del repositorio y sube `dist/` a la rama `gh-pages`. El
+  checkout va con el historial completo porque la versión cuenta los commits.
+  `npm run deploy` publica lo mismo a mano.
 - El path base está en **dos archivos** y tiene que calzar letra por letra con
   la URL: `vite.config.js` → `base`, y `src/App.jsx` → `<BrowserRouter
   basename>`.

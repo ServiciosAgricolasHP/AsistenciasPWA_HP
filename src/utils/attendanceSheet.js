@@ -4,6 +4,7 @@
 import { localIsoDate } from './dates'
 import { idTypeOf, normalizeRut } from './rutUtils'
 import { toTitleName, unshout } from './textCase'
+import { isAdminRole } from './userAccounts'
 
 // El separador del id, el mismo que usa TeRRa en los ids compuestos.
 export const SEP = '__'
@@ -52,6 +53,14 @@ export function isMySheet(id, uid) {
 }
 
 const text = (value) => (value == null ? '' : String(value).trim())
+
+// Quién puede escribir en una planilla: su supervisor mientras está abierta, y
+// una cuenta de oficina siempre, también cerrada y de otro supervisor. Es lo
+// mismo que aplican las reglas.
+export function canEditSheet({ id, uid, role, status }) {
+  if (isAdminRole(role)) return true
+  return isMySheet(id, uid) && status !== 'closed'
+}
 
 // "HH:MM", o "" si no lo es.
 export function timeText(value) {
@@ -247,6 +256,17 @@ export function uploadGapText(entry) {
 export function sortedEntries(entries) {
   return [...(entries || [])].sort((a, b) =>
     String(a?.name || '').localeCompare(String(b?.name || ''), 'es'),
+  )
+}
+
+// Las planillas de un día en el orden en que se listan: por faena y, dentro de
+// una faena, por supervisor. El orden se arma acá y no en la consulta, así la
+// lectura no necesita un índice compuesto.
+export function sheetsInOrder(sheets) {
+  return [...(sheets || [])].sort(
+    (a, b) =>
+      text(a?.faenaName || a?.faenaId).localeCompare(text(b?.faenaName || b?.faenaId), 'es') ||
+      text(a?.supervisorName).localeCompare(text(b?.supervisorName), 'es'),
   )
 }
 
