@@ -39,6 +39,9 @@ vino.
   `getFirestore(app, "hpdatabase")`.
 - El rol de las cuentas de esta app es **`harvest`** ("Terreno" en pantalla). Se
   crean desde Usuarios en TeRRa; **sin registro público**.
+- **Una cuenta `admin` también entra**: ve las planillas de cualquier
+  supervisor, eligiendo el día, y las corrige aunque estén cerradas. Lo que se
+  lo permite son las reglas (`isStaff`), no la interfaz.
 - Lo que esta app lee: `attendanceCycles` (el árbol de faenas y ciclos, **sin
   montos**), `harvestWorkers` (la ficha esencial), `qrPrefixes` (los padrones) y
   `groupLeader`. **`cycles`, `worker`, `workdays` y `payrolls` no se leen**: un

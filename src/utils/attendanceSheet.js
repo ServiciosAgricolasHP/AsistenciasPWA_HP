@@ -4,6 +4,7 @@
 import { localIsoDate } from './dates'
 import { idTypeOf, normalizeRut } from './rutUtils'
 import { toTitleName, unshout } from './textCase'
+import { isAdminRole } from './userAccounts'
 
 // El separador del id, el mismo que usa TeRRa en los ids compuestos.
 export const SEP = '__'
@@ -52,6 +53,14 @@ export function isMySheet(id, uid) {
 }
 
 const text = (value) => (value == null ? '' : String(value).trim())
+
+// Quién puede escribir en una planilla: su supervisor mientras está abierta, y
+// una cuenta de oficina siempre, también cerrada y de otro supervisor. Es lo
+// mismo que aplican las reglas.
+export function canEditSheet({ id, uid, role, status }) {
+  if (isAdminRole(role)) return true
+  return isMySheet(id, uid) && status !== 'closed'
+}
 
 // "HH:MM", o "" si no lo es.
 export function timeText(value) {

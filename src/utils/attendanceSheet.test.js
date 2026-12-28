@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  canEditSheet,
   clockOf,
   countsByLabor,
   countsOf,
@@ -341,5 +342,27 @@ describe('el orden de las planillas del día', () => {
     sheetsInOrder(sheets)
     expect(sheets).toEqual(original)
     expect(sheetsInOrder(null)).toEqual([])
+  })
+})
+
+describe('quién puede escribir en una planilla', () => {
+  const id = '2026-12-28__f1__u1'
+
+  it('su supervisor, mientras está abierta', () => {
+    expect(canEditSheet({ id, uid: 'u1', role: 'harvest', status: 'open' })).toBe(true)
+    expect(canEditSheet({ id, uid: 'u1', role: 'harvest', status: 'closed' })).toBe(false)
+  })
+
+  it('no la de otro supervisor', () => {
+    expect(canEditSheet({ id, uid: 'u2', role: 'harvest', status: 'open' })).toBe(false)
+  })
+
+  it('un admin, cualquiera y también cerrada', () => {
+    expect(canEditSheet({ id, uid: 'u2', role: 'admin', status: 'closed' })).toBe(true)
+    expect(canEditSheet({ id, uid: 'u2', role: 'Admin', status: 'open' })).toBe(true)
+  })
+
+  it('sin cuenta, nadie', () => {
+    expect(canEditSheet({ id, uid: '', role: '', status: 'open' })).toBe(false)
   })
 })
