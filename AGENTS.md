@@ -66,6 +66,8 @@ vino.
 - **Un commit por criterio**, con un mensaje corto en camelCase
   (`burstScanLock`), sin prefijos (`feat:`) ni líneas `Co-Authored-By`.
 - Antes de commitear: `npm run lint` en cero y `npm test` pasando.
+- **El CI corre lo mismo en cada pull request** y en cada push a `develop`
+  (`.github/workflows/ci.yml`): el lint, los tests y el build en Linux.
 - `.claude/settings.local.json` no se commitea.
 - No se commitea, pushea ni deploya sin que se pida.
 
