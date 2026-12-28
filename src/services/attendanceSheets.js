@@ -124,6 +124,26 @@ export function voidEntry(id, workerId, reason, entries, uid) {
   )
 }
 
+// Cuántas asistencias se escriben en un mismo lote al asignar una labor. La
+// regla de cada asistencia lee el documento de la planilla para saber si
+// sigue abierta, y una escritura en lote tiene un tope de lecturas de reglas.
+export const LABOR_CHUNK = 10
+
+// La labor de varias personas de una vez: la que se les asignó, o vacía para
+// que vuelvan a la del encabezado. Cada lote lleva además el resumen de la
+// planilla, así queda con la hora del último cambio.
+export function setEntriesLabor(id, workerIds, laborText, entries, uid) {
+  const ids = [...new Set(workerIds || [])].filter(Boolean)
+  for (let i = 0; i < ids.length; i += LABOR_CHUNK) {
+    const batch = writeBatch(db)
+    for (const workerId of ids.slice(i, i + LABOR_CHUNK)) {
+      batch.set(entryRef(id, workerId), { laborText }, { merge: true })
+    }
+    batch.update(sheetRef(id), summaryOf(entries, uid))
+    fireAndForget(batch.commit())
+  }
+}
+
 // Cierra la planilla. Desde acá no se vuelve a abrir: la regla solo deja
 // escribir mientras `status` es "open", así que corregir una planilla cerrada
 // es cosa de la oficina, y queda en la auditoría.

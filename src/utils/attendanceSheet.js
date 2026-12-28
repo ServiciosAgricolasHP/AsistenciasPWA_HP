@@ -152,6 +152,49 @@ export function entryOf({ workerId, rut, name, idMethod, qrCode, state = 'presen
   }
 }
 
+// La labor de una persona: la suya si se le asignó otra, y si no la del
+// encabezado, que es la de todo el grupo.
+export function laborOfEntry(entry, sheet) {
+  return text(entry?.laborText) || text(sheet?.laborText)
+}
+
+// La labor que se le asigna a alguien, con las mismas mayúsculas que la del
+// encabezado. Vacía es la del encabezado, así que la del grupo no se repite
+// dentro de cada persona.
+export function entryLaborOf(value, sheet) {
+  const labor = unshout(text(value))
+  return labor === text(sheet?.laborText) ? '' : labor
+}
+
+// Las labores que hay en la planilla, sin repetir y sin contar las anuladas.
+// La del encabezado va primera cuando alguien la tiene; las demás, en orden
+// alfabético. Con más de una, la planilla muestra de quién es cada cual.
+export function laborsOfSheet(entries, sheet) {
+  const header = text(sheet?.laborText)
+  const used = new Set()
+  for (const entry of entries || []) {
+    if (entry?.voidedAt) continue
+    const labor = laborOfEntry(entry, sheet)
+    if (labor) used.add(labor)
+  }
+  const rest = [...used].filter((l) => l !== header).sort((a, b) => a.localeCompare(b, 'es'))
+  return used.has(header) ? [header, ...rest] : rest
+}
+
+// Cuánta gente hay en cada labor, sin las anuladas: es lo que suma el pie de
+// la planilla cuando hay más de una.
+export function countsByLabor(entries, sheet) {
+  const counts = new Map()
+  for (const entry of entries || []) {
+    if (entry?.voidedAt) continue
+    const labor = laborOfEntry(entry, sheet)
+    if (labor) counts.set(labor, (counts.get(labor) || 0) + 1)
+  }
+  return laborsOfSheet(entries, sheet)
+    .filter((labor) => counts.has(labor))
+    .map((labor) => ({ labor, count: counts.get(labor) }))
+}
+
 // Cuántas hay de cada estado, sin contar las anuladas: es lo que se guarda en
 // `counts` y lo que se muestra al cerrar.
 export function countsOf(entries) {

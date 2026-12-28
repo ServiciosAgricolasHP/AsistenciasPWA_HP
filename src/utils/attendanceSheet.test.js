@@ -1,13 +1,17 @@
 import { describe, it, expect } from 'vitest'
 import {
   clockOf,
+  countsByLabor,
   countsOf,
   editableHeaderOf,
+  entryLaborOf,
   entryOf,
   headerChangesOf,
   headerProblem,
   hoursOf,
   isMySheet,
+  laborOfEntry,
+  laborsOfSheet,
   localTime,
   millisOf,
   parseSheetId,
@@ -258,5 +262,59 @@ describe('millisOf', () => {
     expect(millisOf({ toMillis: () => 1000 })).toBe(1000)
     expect(millisOf({ seconds: 2 })).toBe(2000)
     expect(millisOf(undefined)).toBe(0)
+  })
+})
+
+describe('la labor de cada persona', () => {
+  const sheet = { laborText: 'Poda' }
+  const entries = [
+    { workerId: 'w1', state: 'present' },
+    { workerId: 'w2', state: 'present', laborText: 'Amarre' },
+    { workerId: 'w3', state: 'late', laborText: 'Amarre' },
+    { workerId: 'w4', state: 'present', laborText: 'Riego' },
+    { workerId: 'w5', state: 'present', laborText: 'Cosecha', voidedAt: 1 },
+  ]
+
+  it('sin labor propia es la del encabezado', () => {
+    expect(laborOfEntry({ workerId: 'w1' }, sheet)).toBe('Poda')
+    expect(laborOfEntry({ workerId: 'w2', laborText: 'Amarre' }, sheet)).toBe('Amarre')
+    expect(laborOfEntry({}, {})).toBe('')
+  })
+
+  it('asignar la del encabezado es no guardarle ninguna', () => {
+    expect(entryLaborOf('Poda', sheet)).toBe('')
+    expect(entryLaborOf('  Amarre  ', sheet)).toBe('Amarre')
+    expect(entryLaborOf('', sheet)).toBe('')
+  })
+
+  it('la labor asignada se corrige solo si viene gritada', () => {
+    expect(entryLaborOf('AMARRE DE PARRONES', sheet)).toBe('Amarre de parrones')
+    expect(entryLaborOf('amarre de Parrones', sheet)).toBe('amarre de Parrones')
+  })
+
+  it('las labores de la planilla van con la del encabezado primero', () => {
+    expect(laborsOfSheet(entries, sheet)).toEqual(['Poda', 'Amarre', 'Riego'])
+  })
+
+  it('no cuenta las anuladas ni repite una labor', () => {
+    expect(laborsOfSheet(entries, sheet)).not.toContain('Cosecha')
+  })
+
+  it('con la del encabezado sin nadie, no aparece', () => {
+    const moved = [{ workerId: 'w1', laborText: 'Amarre' }]
+    expect(laborsOfSheet(moved, sheet)).toEqual(['Amarre'])
+  })
+
+  it('una planilla sin asistencias todavía no tiene labores', () => {
+    expect(laborsOfSheet([], sheet)).toEqual([])
+    expect(laborsOfSheet(null, sheet)).toEqual([])
+  })
+
+  it('cuenta cuánta gente hay en cada labor, en el mismo orden', () => {
+    expect(countsByLabor(entries, sheet)).toEqual([
+      { labor: 'Poda', count: 1 },
+      { labor: 'Amarre', count: 2 },
+      { labor: 'Riego', count: 1 },
+    ])
   })
 })

@@ -12,7 +12,14 @@ import { useDayData } from '../hooks/useDayData'
 import { useEntries } from '../hooks/useEntries'
 import { useSheet } from '../hooks/useSheet'
 import { useTodaySheets } from '../hooks/useTodaySheets'
-import { addEntry, closeSheet, setEntryState, updateHeader, voidEntry } from '../services/attendanceSheets'
+import {
+  addEntry,
+  closeSheet,
+  setEntriesLabor,
+  setEntryState,
+  updateHeader,
+  voidEntry,
+} from '../services/attendanceSheets'
 import { rememberText } from '../services/localPrefs'
 import { writeLog } from '../services/logger'
 import { requestWorker } from '../services/workerRequests'
@@ -61,6 +68,13 @@ export default function Sheet() {
   const tree = treeOf(openCycles(day.cycles))
 
   const add = (entry) => addEntry(id, entry, [...entries, entry], user.uid)
+
+  // La labor de parte del grupo. Vacía los deja con la del encabezado, que es
+  // la de todos los que no tienen otra.
+  const assignLabor = (workerIds, laborText) => {
+    setEntriesLabor(id, workerIds, laborText, entries, user.uid)
+    rememberText('laborText', laborText)
+  }
 
   const changeState = (entry, state) =>
     setEntryState(id, entry.workerId, state, entries.map((e) => (e.id === entry.id ? { ...e, state } : e)), user.uid)
@@ -206,6 +220,7 @@ export default function Sheet() {
           ) : (
             <>
               <RollCall
+                sheet={sheet}
                 entries={entries}
                 locked={locked}
                 workers={day.workers}
@@ -215,6 +230,7 @@ export default function Sheet() {
                 onState={changeState}
                 onVoid={annul}
                 onRequest={requestAndAdd}
+                onLabor={assignLabor}
               />
               {entries.length > 0 && (
                 <button type="button" className={GHOST_BTN} onClick={() => setSharing(true)}>

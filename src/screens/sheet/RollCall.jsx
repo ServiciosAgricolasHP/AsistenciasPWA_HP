@@ -1,21 +1,49 @@
 import { useState } from 'react'
 import AddPerson from './AddPerson.jsx'
+import AssignLabor from './AssignLabor.jsx'
 import EntryRow from './EntryRow.jsx'
 import ScanPanel from './ScanPanel.jsx'
 import { ERROR_BOX, GHOST_BTN, PRIMARY_BTN } from '../../components/formStyles'
-import { countsOf, entryOf, sortedEntries, STATE_LABELS } from '../../utils/attendanceSheet'
+import {
+  countsOf,
+  entryOf,
+  laborOfEntry,
+  laborsOfSheet,
+  sortedEntries,
+  STATE_LABELS,
+} from '../../utils/attendanceSheet'
 import { buzz } from '../../services/scanner'
 import { resolveScan } from '../../utils/scanResolve'
 
-// Las asistencias de la planilla: la lista, los estados y agregar a alguien.
-export default function RollCall({ entries, locked, workers, prefixes, elsewhere, onAdd, onState, onVoid, onRequest }) {
+const NONE = []
+
+// Las asistencias de la planilla: la lista, los estados, las labores y
+// agregar a alguien.
+export default function RollCall({
+  sheet,
+  entries,
+  locked,
+  workers,
+  prefixes,
+  elsewhere,
+  onAdd,
+  onState,
+  onVoid,
+  onRequest,
+  onLabor,
+}) {
   const [adding, setAdding] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [lastScan, setLastScan] = useState(null)
   const [voiding, setVoiding] = useState(null)
   const [reason, setReason] = useState('')
+  const [assigning, setAssigning] = useState(null)
 
   const counts = countsOf(entries)
+  const labors = laborsOfSheet(entries, sheet)
+  // Con una sola labor, la de cada persona es la del encabezado y repetirla en
+  // cada fila no dice nada.
+  const showLabor = labors.length > 1
   const alreadyIn = new Set(entries.filter((e) => !e.voidedAt).map((e) => e.workerId))
   const visible = sortedEntries(entries)
 
@@ -55,6 +83,18 @@ export default function RollCall({ entries, locked, workers, prefixes, elsewhere
           setScanning(false)
           setLastScan(null)
         }}
+      />
+    )
+  }
+
+  if (assigning) {
+    return (
+      <AssignLabor
+        sheet={sheet}
+        entries={entries}
+        preselected={assigning}
+        onAssign={onLabor}
+        onClose={() => setAssigning(null)}
       />
     )
   }
@@ -119,7 +159,15 @@ export default function RollCall({ entries, locked, workers, prefixes, elsewhere
       ) : (
         <ul className="space-y-3">
           {visible.map((e) => (
-            <EntryRow key={e.id} entry={e} locked={locked} onState={onState} onVoid={setVoiding} />
+            <EntryRow
+              key={e.id}
+              entry={e}
+              locked={locked}
+              labor={showLabor ? laborOfEntry(e, sheet) : ''}
+              onState={onState}
+              onVoid={setVoiding}
+              onLabor={(entry) => setAssigning([entry.workerId])}
+            />
           ))}
         </ul>
       )}
@@ -134,6 +182,11 @@ export default function RollCall({ entries, locked, workers, prefixes, elsewhere
           <button type="button" className={GHOST_BTN + ' w-full'} onClick={() => setAdding(true)}>
             ＋ Agregar a mano
           </button>
+          {entries.length > 0 && (
+            <button type="button" className={GHOST_BTN + ' w-full'} onClick={() => setAssigning(NONE)}>
+              Asignar labor a parte del grupo
+            </button>
+          )}
         </div>
       )}
     </div>

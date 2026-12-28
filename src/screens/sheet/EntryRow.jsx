@@ -9,8 +9,9 @@ const STATE_STYLE = {
 }
 
 // Una persona en la planilla: quién es, a qué hora quedó registrada, cómo se
-// identificó y en qué estado está.
-export default function EntryRow({ entry, locked, onState, onVoid }) {
+// identificó, en qué estado está y, cuando la planilla tiene más de una, en
+// qué labor.
+export default function EntryRow({ entry, locked, labor, onState, onVoid, onLabor }) {
   const voided = !!entry.voidedAt
 
   return (
@@ -25,6 +26,7 @@ export default function EntryRow({ entry, locked, onState, onVoid }) {
             {clockOf(entry.deviceAt) && ` · ${clockOf(entry.deviceAt)}`}
             {entry.idMethod && ` · ${ID_METHOD_LABELS[entry.idMethod]}`}
           </p>
+          {labor && <p className="mt-1 truncate text-xs text-[var(--color-muted)]">Labor: {labor}</p>}
           {voided && <p className="mt-1 text-xs text-[var(--color-danger)]">Anulada: {entry.voidReason}</p>}
           {entry.pending && (
             <p className="mt-1 text-xs text-[var(--color-warning)]">Esperando señal para subir</p>
@@ -51,6 +53,13 @@ export default function EntryRow({ entry, locked, onState, onVoid }) {
               {STATE_LABELS[state]}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => onLabor(entry)}
+            className="min-h-[36px] rounded-full border border-[var(--color-border)] px-3 text-sm text-[var(--color-muted)]"
+          >
+            Labor
+          </button>
           <button
             type="button"
             onClick={() => onVoid(entry)}
