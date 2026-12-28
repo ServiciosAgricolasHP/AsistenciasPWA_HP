@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 
-// Una planilla de hoy, en la lista. Muestra dónde es y cuánta gente lleva.
-export default function SheetCard({ sheet }) {
+// Una planilla en la lista. Muestra dónde es y cuánta gente lleva, y en la
+// lista de todos, de qué supervisor es.
+export default function SheetCard({ sheet, withSupervisor = false }) {
   const counts = sheet.counts || {}
   const total = (counts.present || 0) + (counts.late || 0) + (counts.earlyLeave || 0)
   const where = [sheet.faenaName, sheet.subfaenaName].filter(Boolean).join(' · ')
@@ -17,6 +18,11 @@ export default function SheetCard({ sheet }) {
           <p className="truncate text-sm text-[var(--color-muted)]">
             {[sheet.cycleLabel, sheet.laborText, sheet.groupLeader].filter(Boolean).join(' · ') || 'Sin ciclo'}
           </p>
+          {withSupervisor && sheet.supervisorName ? (
+            <p className="truncate text-sm text-[var(--color-muted)]">
+              Supervisor: {sheet.supervisorName}
+            </p>
+          ) : null}
         </div>
         <span
           className={`shrink-0 rounded-full px-2 py-1 text-xs ${

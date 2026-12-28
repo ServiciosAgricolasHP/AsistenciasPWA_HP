@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import AdminSheets from './today/AdminSheets.jsx'
 import PrepareDayForm from './today/PrepareDayForm.jsx'
 import SheetCard from './today/SheetCard.jsx'
 import ScreenLoader from '../components/ScreenLoader.jsx'
@@ -17,6 +18,7 @@ import { sheetHeaderOf, todayOf } from '../utils/attendanceSheet'
 import { openCycles, treeOf } from '../utils/attendanceTree'
 import { dateLabel } from '../utils/dates'
 import { errorText } from '../utils/errorText'
+import { isAdminRole } from '../utils/userAccounts'
 
 // El día: las planillas que ya hay y el formulario para abrir una nueva.
 export default function Today() {
@@ -109,6 +111,9 @@ export default function Today() {
               ))}
             </section>
           )}
+
+          {/* La oficina ve las planillas de cualquier supervisor y las corrige. */}
+          {isAdminRole(user?.role) && <AdminSheets today={date} />}
 
           <section className="space-y-3">
             <h2 className="text-sm font-medium text-[var(--color-muted)]">Preparar el día</h2>
