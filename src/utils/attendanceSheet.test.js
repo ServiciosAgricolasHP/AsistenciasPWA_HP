@@ -17,6 +17,7 @@ import {
   parseSheetId,
   sheetHeaderOf,
   sheetId,
+  sheetsInOrder,
   sortedEntries,
   timeText,
   uploadGapText,
@@ -316,5 +317,29 @@ describe('la labor de cada persona', () => {
       { labor: 'Amarre', count: 2 },
       { labor: 'Riego', count: 1 },
     ])
+  })
+})
+
+describe('el orden de las planillas del día', () => {
+  const sheets = [
+    { id: 's3', faenaName: 'Santa Rosa', supervisorName: 'Ana' },
+    { id: 's1', faenaName: 'El Peumo', supervisorName: 'Luis' },
+    { id: 's2', faenaName: 'El Peumo', supervisorName: 'Ana' },
+  ]
+
+  it('ordena por faena y, dentro de la faena, por supervisor', () => {
+    expect(sheetsInOrder(sheets).map((s) => s.id)).toEqual(['s2', 's1', 's3'])
+  })
+
+  it('una planilla sin nombre de faena se ordena por su id de faena', () => {
+    const sinNombre = [{ id: 'a', faenaId: 'zeta' }, { id: 'b', faenaId: 'alfa' }]
+    expect(sheetsInOrder(sinNombre).map((s) => s.id)).toEqual(['b', 'a'])
+  })
+
+  it('no toca la lista que recibe, y sin lista devuelve una vacía', () => {
+    const original = [...sheets]
+    sheetsInOrder(sheets)
+    expect(sheets).toEqual(original)
+    expect(sheetsInOrder(null)).toEqual([])
   })
 })

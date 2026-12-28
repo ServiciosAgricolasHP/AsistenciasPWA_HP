@@ -35,6 +35,14 @@ export async function listMySheetsOfDay(date, uid) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
 }
 
+// Las planillas de un día, de todos los supervisores. Una cuenta de oficina
+// las lee todas; a una de terreno la regla le rechaza la consulta sin el
+// filtro por `supervisorUid`.
+export async function listSheetsOfDay(date) {
+  const snap = await getDocs(query(collection(db, SHEETS), where('date', '==', date)))
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+}
+
 // Abre la planilla del día: si ya existe la devuelve, y si no la crea. El id
 // es determinístico, así que volver a entrar el mismo día en la misma faena
 // cae sobre la misma planilla y un doble toque no crea una segunda. Devuelve

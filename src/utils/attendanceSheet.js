@@ -250,5 +250,16 @@ export function sortedEntries(entries) {
   )
 }
 
+// Las planillas de un día en el orden en que se listan: por faena y, dentro de
+// una faena, por supervisor. El orden se arma acá y no en la consulta, así la
+// lectura no necesita un índice compuesto.
+export function sheetsInOrder(sheets) {
+  return [...(sheets || [])].sort(
+    (a, b) =>
+      text(a?.faenaName || a?.faenaId).localeCompare(text(b?.faenaName || b?.faenaId), 'es') ||
+      text(a?.supervisorName).localeCompare(text(b?.supervisorName), 'es'),
+  )
+}
+
 // La fecha de hoy en el teléfono, que es la de la planilla.
 export const todayOf = () => localIsoDate()
