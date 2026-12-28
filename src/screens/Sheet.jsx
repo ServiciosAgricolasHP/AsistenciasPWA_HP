@@ -23,7 +23,7 @@ import {
 import { rememberText } from '../services/localPrefs'
 import { writeLog } from '../services/logger'
 import { requestWorker } from '../services/workerRequests'
-import { countsOf, isMySheet } from '../utils/attendanceSheet'
+import { countsOf, isMySheet, laborsOfSheet } from '../utils/attendanceSheet'
 import { openCycles, treeOf } from '../utils/attendanceTree'
 import { dateLabel } from '../utils/dates'
 import { errorText } from '../utils/errorText'
@@ -65,6 +65,9 @@ export default function Sheet() {
   const mine = isMySheet(id, user?.uid)
   const locked = !mine || sheet?.status === 'closed'
   const inPanel = editing || closing || sharing
+  // Las labores que hay en la planilla: con más de una, la tarjeta las muestra
+  // todas, porque la del encabezado ya no es la de todo el grupo.
+  const labors = laborsOfSheet(entries, sheet)
   const tree = treeOf(openCycles(day.cycles))
 
   const add = (entry) => addEntry(id, entry, [...entries, entry], user.uid)
@@ -179,7 +182,7 @@ export default function Sheet() {
               <Row label="Subfaena" value={sheet.subfaenaName} />
               <Row label="Ciclo" value={sheet.cycleLabel} />
               <Row label="Labor del ciclo" value={sheet.laborName} />
-              <Row label="Labor del día" value={sheet.laborText} />
+              <Row label="Labor del día" value={labors.length > 1 ? labors.join(' · ') : sheet.laborText} />
               <Row label="Personal (grupo de)" value={sheet.groupLeader} />
               <Row label="Transporte" value={sheet.transportName} />
               <Row label="Ingreso" value={sheet.startTime} />
