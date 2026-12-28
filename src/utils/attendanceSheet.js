@@ -71,17 +71,28 @@ export function localTime(date = new Date()) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-// El encabezado de la planilla, con las mayúsculas ya corregidas:
+// Las horas extra del grupo: un número mayor que cero, o null cuando no hay.
+// La coma separa los decimales, como en Chile y como las escribe el teclado
+// del teléfono ("1,5").
+export function hoursOf(value) {
+  const clean = text(value).replace(',', '.')
+  const n = Number(clean)
+  if (!clean || !Number.isFinite(n) || n <= 0) return null
+  return n
+}
+
+// Lo que se puede corregir del encabezado, con las mayúsculas ya arregladas.
+// La faena no está: es parte del id de la planilla y la regla rechaza
+// cambiarla.
 // - `transportName` es el nombre del conductor, un nombre de registro;
 // - `laborText` es la labor del día escrita a mano, que no se normaliza: pasa
 //   por `unshout`, que la corrige solo si viene entera en mayúsculas. No hay
 //   catálogo ni lista: lo que la hace entendible es quién la manda y lo que
 //   escribió, y eso queda en `supervisorName` y `groupLeader`, al lado.
-export function sheetHeaderOf(form) {
+export function editableHeaderOf(form) {
   return {
     cycleId: text(form.cycleId),
     laborId: text(form.laborId),
-    faenaName: text(form.faenaName),
     subfaenaName: text(form.subfaenaName),
     cycleLabel: text(form.cycleLabel),
     laborName: text(form.laborName),
@@ -90,8 +101,28 @@ export function sheetHeaderOf(form) {
     laborText: unshout(text(form.laborText)),
     startTime: timeText(form.startTime),
     endTime: timeText(form.endTime),
+    overtimeHours: hoursOf(form.overtimeHours),
     notes: unshout(text(form.notes)),
   }
+}
+
+// El encabezado con el que nace la planilla: lo que se corrige, más la faena.
+export function sheetHeaderOf(form) {
+  return { faenaName: text(form.faenaName), ...editableHeaderOf(form) }
+}
+
+// Lo que cambió entre dos encabezados, con la forma que guarda la auditoría:
+// un campo por cada cosa distinta, con el valor anterior y el nuevo. Un campo
+// que no estaba cuenta como vacío.
+export function headerChangesOf(before, after) {
+  const changes = {}
+  for (const field of Object.keys(after || {})) {
+    const from = (before || {})[field] ?? ''
+    const to = after[field] ?? ''
+    if (String(from) === String(to)) continue
+    changes[field] = { from, to }
+  }
+  return changes
 }
 
 // Lo que le falta al encabezado para poder empezar, o null. La faena es lo
@@ -119,6 +150,49 @@ export function entryOf({ workerId, rut, name, idMethod, qrCode, state = 'presen
     ...(qrCode ? { qrCode: text(qrCode) } : {}),
     ...(workerRequestId ? { workerRequestId } : {}),
   }
+}
+
+// La labor de una persona: la suya si se le asignó otra, y si no la del
+// encabezado, que es la de todo el grupo.
+export function laborOfEntry(entry, sheet) {
+  return text(entry?.laborText) || text(sheet?.laborText)
+}
+
+// La labor que se le asigna a alguien, con las mismas mayúsculas que la del
+// encabezado. Vacía es la del encabezado, así que la del grupo no se repite
+// dentro de cada persona.
+export function entryLaborOf(value, sheet) {
+  const labor = unshout(text(value))
+  return labor === text(sheet?.laborText) ? '' : labor
+}
+
+// Las labores que hay en la planilla, sin repetir y sin contar las anuladas.
+// La del encabezado va primera cuando alguien la tiene; las demás, en orden
+// alfabético. Con más de una, la planilla muestra de quién es cada cual.
+export function laborsOfSheet(entries, sheet) {
+  const header = text(sheet?.laborText)
+  const used = new Set()
+  for (const entry of entries || []) {
+    if (entry?.voidedAt) continue
+    const labor = laborOfEntry(entry, sheet)
+    if (labor) used.add(labor)
+  }
+  const rest = [...used].filter((l) => l !== header).sort((a, b) => a.localeCompare(b, 'es'))
+  return used.has(header) ? [header, ...rest] : rest
+}
+
+// Cuánta gente hay en cada labor, sin las anuladas: es lo que suma el pie de
+// la planilla cuando hay más de una.
+export function countsByLabor(entries, sheet) {
+  const counts = new Map()
+  for (const entry of entries || []) {
+    if (entry?.voidedAt) continue
+    const labor = laborOfEntry(entry, sheet)
+    if (labor) counts.set(labor, (counts.get(labor) || 0) + 1)
+  }
+  return laborsOfSheet(entries, sheet)
+    .filter((labor) => counts.has(labor))
+    .map((labor) => ({ labor, count: counts.get(labor) }))
 }
 
 // Cuántas hay de cada estado, sin contar las anuladas: es lo que se guarda en

@@ -1,10 +1,11 @@
-import { laborsOf } from '../../utils/attendanceTree'
-import { FIELD, LABEL } from '../../components/formStyles'
+import { laborsOf } from '../utils/attendanceTree'
+import { FIELD, LABEL } from './formStyles'
 
 // Faena → subfaena → ciclo → labor, desde el árbol de `attendanceCycles`. La
 // faena es lo único obligatorio: puede no haber un ciclo abierto y la labor
-// del día puede no estar en el ciclo.
-export default function CyclePicker({ tree, value, onChange }) {
+// del día puede no estar en el ciclo. Con `lockFaena` la faena se muestra y no
+// se elige, que es como se corrige una planilla ya abierta: es parte de su id.
+export default function CyclePicker({ tree, value, onChange, lockFaena = false }) {
   const faena = tree.find((f) => f.id === value.faenaId) || null
   const subfaena = faena?.subfaenas.find((s) => s.id === value.subfaenaId) || null
   const cycle = subfaena?.cycles.find((c) => c.id === value.cycleId) || null
@@ -12,21 +13,30 @@ export default function CyclePicker({ tree, value, onChange }) {
 
   return (
     <div className="space-y-4">
-      <label className={LABEL}>
-        Faena
-        <select
-          className={FIELD}
-          value={value.faenaId}
-          onChange={(e) => onChange({ faenaId: e.target.value, subfaenaId: '', cycleId: '', laborId: '' })}
-        >
-          <option value="">Elige la faena</option>
-          {tree.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.name || f.id}
-            </option>
-          ))}
-        </select>
-      </label>
+      {lockFaena ? (
+        <div className={LABEL}>
+          Faena
+          <p className="mt-1 text-base text-[var(--color-text)]">
+            {faena?.name || value.faenaName || value.faenaId}
+          </p>
+        </div>
+      ) : (
+        <label className={LABEL}>
+          Faena
+          <select
+            className={FIELD}
+            value={value.faenaId}
+            onChange={(e) => onChange({ faenaId: e.target.value, subfaenaId: '', cycleId: '', laborId: '' })}
+          >
+            <option value="">Elige la faena</option>
+            {tree.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name || f.id}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {faena && faena.subfaenas.length > 0 && (
         <label className={LABEL}>

@@ -4,7 +4,7 @@ import { useShareImage } from './useShareImage'
 import ScreenLoader from '../../components/ScreenLoader.jsx'
 import { ERROR_BOX, GHOST_BTN, LABEL, FIELD, PRIMARY_BTN } from '../../components/formStyles'
 import { rememberCompany, savedCompanyId } from '../../services/localPrefs'
-import { countsOf, sortedEntries } from '../../utils/attendanceSheet'
+import { countsByLabor, countsOf, sortedEntries } from '../../utils/attendanceSheet'
 import { companyForSheet, enabledCompanies } from '../../utils/companies'
 import { dateLabel } from '../../utils/dates'
 import { errorText } from '../../utils/errorText'
@@ -26,6 +26,7 @@ export default function ShareSheet({ sheet, entries = NONE, companies = NONE, on
   const rows = sortedEntries(entries)
   const pages = pagesOf(rows)
   const counts = countsOf(entries)
+  const laborCounts = countsByLabor(entries, sheet)
   const options = enabledCompanies(companies)
   const company = companyForSheet(companies, companyId)
 
@@ -40,7 +41,7 @@ export default function ShareSheet({ sheet, entries = NONE, companies = NONE, on
 
   const image = useShareImage({
     containerRef,
-    revision: `${sheet.id}|${rows.length}|${company?.id || ''}|${stamp}`,
+    revision: `${sheet.id}|${rows.length}|${laborCounts.map((l) => `${l.labor}:${l.count}`).join('|')}|${company?.id || ''}|${stamp}`,
     nameOf,
   })
 
@@ -114,7 +115,14 @@ export default function ShareSheet({ sheet, entries = NONE, companies = NONE, on
       <div ref={containerRef} aria-hidden className="fixed left-[-99999px] top-0" data-export-hide>
         {pages.map((page) => (
           <div key={page.page} data-sheet-page>
-            <SheetPage sheet={sheet} page={page} counts={counts} company={company} stamp={stamp} />
+            <SheetPage
+              sheet={sheet}
+              page={page}
+              counts={counts}
+              laborCounts={laborCounts}
+              company={company}
+              stamp={stamp}
+            />
           </div>
         ))}
       </div>

@@ -1,10 +1,17 @@
 import { describe, it, expect } from 'vitest'
 import {
   clockOf,
+  countsByLabor,
   countsOf,
+  editableHeaderOf,
+  entryLaborOf,
   entryOf,
+  headerChangesOf,
   headerProblem,
+  hoursOf,
   isMySheet,
+  laborOfEntry,
+  laborsOfSheet,
   localTime,
   millisOf,
   parseSheetId,
@@ -95,6 +102,57 @@ describe('el encabezado', () => {
   it('avisa si una hora escrita no es una hora', () => {
     expect(headerProblem({ faenaId: 'f1', startTime: '25:00' })).toContain('ingreso')
     expect(headerProblem({ faenaId: 'f1', endTime: 'tarde' })).toContain('salida')
+  })
+})
+
+describe('las horas extra', () => {
+  it('acepta la coma de los decimales y el punto', () => {
+    expect(hoursOf('1,5')).toBe(1.5)
+    expect(hoursOf('1.5')).toBe(1.5)
+    expect(hoursOf('2')).toBe(2)
+    expect(hoursOf(3)).toBe(3)
+  })
+
+  it('sin horas extra no guarda un número', () => {
+    expect(hoursOf('')).toBe(null)
+    expect(hoursOf(null)).toBe(null)
+    expect(hoursOf(undefined)).toBe(null)
+    expect(hoursOf('0')).toBe(null)
+    expect(hoursOf('-2')).toBe(null)
+    expect(hoursOf('muchas')).toBe(null)
+  })
+})
+
+describe('corregir el encabezado', () => {
+  it('no deja cambiar la faena, que es parte del id', () => {
+    const header = editableHeaderOf({ faenaId: 'f2', faenaName: 'Otra', laborText: 'Poda' })
+    expect(header.faenaId).toBe(undefined)
+    expect(header.faenaName).toBe(undefined)
+    expect(header.laborText).toBe('Poda')
+  })
+
+  it('corrige las mayúsculas igual que al abrir la planilla', () => {
+    expect(editableHeaderOf({ transportName: 'JUAN PEREZ' }).transportName).toBe('Juan Perez')
+    expect(editableHeaderOf({ laborText: 'MAQUINAS DE FRAMBUESA' }).laborText).toBe('Maquinas de frambuesa')
+    expect(editableHeaderOf({ overtimeHours: '1,5' }).overtimeHours).toBe(1.5)
+  })
+
+  it('anota solo los campos que cambiaron, con el valor anterior y el nuevo', () => {
+    const before = editableHeaderOf({ laborText: 'Poda', groupLeader: 'CHILENOS', startTime: '08:00' })
+    const after = editableHeaderOf({ laborText: 'Amarre', groupLeader: 'CHILENOS', startTime: '08:00' })
+    expect(headerChangesOf(before, after)).toEqual({ laborText: { from: 'Poda', to: 'Amarre' } })
+  })
+
+  it('un encabezado igual no tiene nada que guardar', () => {
+    const header = editableHeaderOf({ laborText: 'Poda', endTime: '17:30' })
+    expect(headerChangesOf(header, header)).toEqual({})
+  })
+
+  it('un campo que la planilla no tenía cuenta como vacío', () => {
+    expect(headerChangesOf({}, { notes: 'Llovió' })).toEqual({ notes: { from: '', to: 'Llovió' } })
+    expect(headerChangesOf({ overtimeHours: null }, { overtimeHours: 2 })).toEqual({
+      overtimeHours: { from: '', to: 2 },
+    })
   })
 })
 
@@ -204,5 +262,59 @@ describe('millisOf', () => {
     expect(millisOf({ toMillis: () => 1000 })).toBe(1000)
     expect(millisOf({ seconds: 2 })).toBe(2000)
     expect(millisOf(undefined)).toBe(0)
+  })
+})
+
+describe('la labor de cada persona', () => {
+  const sheet = { laborText: 'Poda' }
+  const entries = [
+    { workerId: 'w1', state: 'present' },
+    { workerId: 'w2', state: 'present', laborText: 'Amarre' },
+    { workerId: 'w3', state: 'late', laborText: 'Amarre' },
+    { workerId: 'w4', state: 'present', laborText: 'Riego' },
+    { workerId: 'w5', state: 'present', laborText: 'Cosecha', voidedAt: 1 },
+  ]
+
+  it('sin labor propia es la del encabezado', () => {
+    expect(laborOfEntry({ workerId: 'w1' }, sheet)).toBe('Poda')
+    expect(laborOfEntry({ workerId: 'w2', laborText: 'Amarre' }, sheet)).toBe('Amarre')
+    expect(laborOfEntry({}, {})).toBe('')
+  })
+
+  it('asignar la del encabezado es no guardarle ninguna', () => {
+    expect(entryLaborOf('Poda', sheet)).toBe('')
+    expect(entryLaborOf('  Amarre  ', sheet)).toBe('Amarre')
+    expect(entryLaborOf('', sheet)).toBe('')
+  })
+
+  it('la labor asignada se corrige solo si viene gritada', () => {
+    expect(entryLaborOf('AMARRE DE PARRONES', sheet)).toBe('Amarre de parrones')
+    expect(entryLaborOf('amarre de Parrones', sheet)).toBe('amarre de Parrones')
+  })
+
+  it('las labores de la planilla van con la del encabezado primero', () => {
+    expect(laborsOfSheet(entries, sheet)).toEqual(['Poda', 'Amarre', 'Riego'])
+  })
+
+  it('no cuenta las anuladas ni repite una labor', () => {
+    expect(laborsOfSheet(entries, sheet)).not.toContain('Cosecha')
+  })
+
+  it('con la del encabezado sin nadie, no aparece', () => {
+    const moved = [{ workerId: 'w1', laborText: 'Amarre' }]
+    expect(laborsOfSheet(moved, sheet)).toEqual(['Amarre'])
+  })
+
+  it('una planilla sin asistencias todavía no tiene labores', () => {
+    expect(laborsOfSheet([], sheet)).toEqual([])
+    expect(laborsOfSheet(null, sheet)).toEqual([])
+  })
+
+  it('cuenta cuánta gente hay en cada labor, en el mismo orden', () => {
+    expect(countsByLabor(entries, sheet)).toEqual([
+      { labor: 'Poda', count: 1 },
+      { labor: 'Amarre', count: 2 },
+      { labor: 'Riego', count: 1 },
+    ])
   })
 })

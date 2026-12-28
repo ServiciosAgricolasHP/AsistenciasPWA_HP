@@ -1,4 +1,4 @@
-import { clockOf, ID_METHOD_LABELS, STATE_LABELS, uploadGapText } from '../../utils/attendanceSheet'
+import { clockOf, ID_METHOD_LABELS, laborOfEntry, STATE_LABELS, uploadGapText } from '../../utils/attendanceSheet'
 import { dateLabel } from '../../utils/dates'
 import { LEGAL_NOTICE } from '../../utils/legal'
 import { formatRutForDisplay } from '../../utils/rutUtils'
@@ -28,6 +28,11 @@ function proofOf(entry) {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
+const NONE = []
+
+// Cuánta gente quedó en cada labor, para el pie de la última página.
+const laborTotals = (laborCounts) => laborCounts.map(({ labor, count }) => `${labor}: ${count}`).join(' · ')
+
 // Los totales del pie: las personas por estado, sin las anuladas.
 function totalsText(counts) {
   const parts = [plural(counts.present, 'presente', 'presentes')]
@@ -38,8 +43,10 @@ function totalsText(counts) {
 }
 
 // La planilla del día como se comparte: los campos del papel en el mismo
-// orden, las personas con su constancia y el pie con la empresa.
-export default function SheetPage({ sheet, page, counts, company, stamp }) {
+// orden, las personas con su constancia y el pie con la empresa. Con más de
+// una labor, cada persona lleva la suya en una columna.
+export default function SheetPage({ sheet, page, counts, laborCounts = NONE, company, stamp }) {
+  const showLabor = laborCounts.length > 1
   // Los totales van en la última página: en la primera, con 25 filas a la
   // vista, el total de toda la planilla no calza con lo que se lee.
   const last = page.page === page.of
@@ -80,6 +87,7 @@ export default function SheetPage({ sheet, page, counts, company, stamp }) {
             <th className="w-10 border border-[var(--color-border)] px-2 py-1">N°</th>
             <th className="border border-[var(--color-border)] px-2 py-1">NOMBRE</th>
             <th className="w-32 border border-[var(--color-border)] px-2 py-1">RUT</th>
+            {showLabor && <th className="w-36 border border-[var(--color-border)] px-2 py-1">LABOR</th>}
             <th className="w-48 border border-[var(--color-border)] px-2 py-1">CONSTANCIA</th>
           </tr>
         </thead>
@@ -93,6 +101,11 @@ export default function SheetPage({ sheet, page, counts, company, stamp }) {
               <td className="whitespace-nowrap border border-[var(--color-border)] px-2 py-1">
                 {formatRutForDisplay(entry.rut)}
               </td>
+              {showLabor && (
+                <td className="border border-[var(--color-border)] px-2 py-1">
+                  {laborOfEntry(entry, sheet)}
+                </td>
+              )}
               <td className="whitespace-nowrap border border-[var(--color-border)] px-2 py-1">
                 {entry.voidedAt ? `Anulada: ${entry.voidReason || ''}` : proofOf(entry)}
                 {!entry.voidedAt && uploadGapText(entry) && (
@@ -106,6 +119,7 @@ export default function SheetPage({ sheet, page, counts, company, stamp }) {
 
       <footer className="mt-3 border-t border-[var(--color-border)] pt-2">
         {last && <p className="font-medium">{totalsText(counts)}</p>}
+        {last && showLabor ? <p>Por labor: {laborTotals(laborCounts)}</p> : null}
         {last && sheet.overtimeHours ? <p>Horas extra: {sheet.overtimeHours}</p> : null}
         {last && sheet.notes ? (
           <p className="mt-1">
