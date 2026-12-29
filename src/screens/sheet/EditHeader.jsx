@@ -3,7 +3,7 @@ import CyclePicker from '../../components/CyclePicker.jsx'
 import DayHeaderFields from '../../components/DayHeaderFields.jsx'
 import { ERROR_BOX, FIELD, GHOST_BTN, LABEL, PRIMARY_BTN, WARN_BOX } from '../../components/formStyles'
 import { editableHeaderOf, headerChangesOf, headerProblem } from '../../utils/attendanceSheet'
-import { headerFromCycle, laborsOf, placeOfCycle } from '../../utils/attendanceTree'
+import { headerFromPick, laborsOf, placeOfCycle, subfaenaIdOfSheet } from '../../utils/attendanceTree'
 
 const NONE = []
 
@@ -13,7 +13,7 @@ function formOf(sheet, tree) {
   return {
     faenaId: sheet.faenaId || '',
     faenaName: sheet.faenaName || '',
-    subfaenaId: placeOfCycle(tree, sheet.cycleId)?.subfaenaId || '',
+    subfaenaId: subfaenaIdOfSheet(tree, sheet),
     cycleId: sheet.cycleId || '',
     laborId: sheet.laborId || '',
     subfaenaName: sheet.subfaenaName || '',
@@ -54,7 +54,7 @@ export default function EditHeader({ sheet, tree = NONE, leaders, onSave, onCanc
       const subfaena = faena?.subfaenas.find((s) => s.id === merged.subfaenaId) || null
       const cycle = subfaena?.cycles.find((c) => c.id === merged.cycleId) || null
       const labor = laborsOf(cycle).find((l) => l.id === merged.laborId) || null
-      return { ...merged, ...headerFromCycle(cycle, labor) }
+      return { ...merged, ...headerFromPick(subfaena, cycle, labor) }
     })
 
   const leave = () => (dirty ? setLeaving(true) : onCancel())

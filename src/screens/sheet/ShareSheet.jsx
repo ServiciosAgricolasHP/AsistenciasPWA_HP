@@ -4,9 +4,8 @@ import { useShareImage } from './useShareImage'
 import ScreenLoader from '../../components/ScreenLoader.jsx'
 import { ERROR_BOX, GHOST_BTN, LABEL, FIELD, PRIMARY_BTN } from '../../components/formStyles'
 import { rememberCompany, savedCompanyId } from '../../services/localPrefs'
-import { countsByLabor, countsOf, sortedEntries } from '../../utils/attendanceSheet'
+import { countsByLabor, countsOf, shareName, shareTitleOf, sortedEntries } from '../../utils/attendanceSheet'
 import { companyForSheet, enabledCompanies } from '../../utils/companies'
-import { dateLabel } from '../../utils/dates'
 import { errorText } from '../../utils/errorText'
 import { LEGAL_NOTICE } from '../../utils/legal'
 import { fileNameOf, pagesOf, stampLabel } from '../../utils/sheetImage'
@@ -33,7 +32,7 @@ export default function ShareSheet({ sheet, entries = NONE, companies = NONE, on
   const nameOf = (i) =>
     fileNameOf({
       date: sheet.date,
-      faenaName: sheet.faenaName,
+      name: shareName(sheet),
       faenaId: sheet.faenaId,
       page: i + 1,
       of: pages.length,
@@ -52,7 +51,7 @@ export default function ShareSheet({ sheet, entries = NONE, companies = NONE, on
 
   const send = async () => {
     setSent(null)
-    const result = await image.share(`Planilla de asistencia · ${sheet.faenaName || ''} · ${dateLabel(sheet.date)}`)
+    const result = await image.share(shareTitleOf(sheet))
     if (!result.ok && result.error) setSent({ ok: false, text: errorText(result.error, 'No se pudo compartir la imagen.') })
     else if (result.downloaded) setSent({ ok: true, text: 'Se descargó la imagen.' })
   }

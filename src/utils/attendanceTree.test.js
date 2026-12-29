@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { cycleWorkersOf, headerFromCycle, laborsOf, openCycles, placeOfCycle, treeOf } from './attendanceTree'
+import {
+  cycleWorkersOf,
+  headerFromPick,
+  laborsOf,
+  openCycles,
+  placeOfCycle,
+  subfaenaIdOfSheet,
+  treeOf,
+} from './attendanceTree'
 
 const cycles = [
   { id: 'c2', faenaId: 'f2', faenaName: 'Santa Ana', subfaenaId: 's2', subfaenaName: 'Cuartel 2', cycleLabel: 'Ciclo 1', status: 'open' },
@@ -47,30 +55,64 @@ describe('laborsOf y cycleWorkersOf', () => {
   })
 })
 
-describe('headerFromCycle', () => {
-  it('copia lo que la planilla guarda del ciclo', () => {
-    const header = headerFromCycle(cycles[1], { id: 'l1', name: 'Poda' })
+describe('headerFromPick', () => {
+  const subfaena = { id: 's1', name: 'Cuartel 1' }
+
+  it('copia lo que la planilla guarda del árbol', () => {
+    const header = headerFromPick(subfaena, cycles[1], { id: 'l1', name: 'Poda' })
     expect(header).toEqual({
+      subfaenaName: 'Cuartel 1',
       cycleId: 'c1',
       cycleLabel: 'Ciclo 2',
-      subfaenaName: 'Cuartel 1',
       laborId: 'l1',
       laborName: 'Poda',
     })
   })
 
-  it('sin ciclo, todo vacío: la planilla se puede abrir igual', () => {
-    expect(headerFromCycle(null)).toEqual({
+  it('sin ciclo, la subfaena elegida igual queda en el encabezado', () => {
+    expect(headerFromPick(subfaena, null)).toEqual({
+      subfaenaName: 'Cuartel 1',
       cycleId: '',
       cycleLabel: '',
+      laborId: '',
+      laborName: '',
+    })
+  })
+
+  it('sin nada elegido, todo vacío: la planilla se puede abrir igual', () => {
+    expect(headerFromPick(null, null)).toEqual({
       subfaenaName: '',
+      cycleId: '',
+      cycleLabel: '',
       laborId: '',
       laborName: '',
     })
   })
 
   it('sin labor elegida, el ciclo igual se copia', () => {
-    expect(headerFromCycle(cycles[1]).laborId).toBe('')
+    expect(headerFromPick(subfaena, cycles[1]).laborId).toBe('')
+  })
+})
+
+describe('subfaenaIdOfSheet', () => {
+  const tree = treeOf(openCycles(cycles))
+
+  it('con ciclo, la subfaena de la que cuelga', () => {
+    expect(subfaenaIdOfSheet(tree, { faenaId: 'f1', cycleId: 'c1' })).toBe('s1')
+  })
+
+  it('sin ciclo, la que lleva el nombre copiado en el encabezado', () => {
+    expect(subfaenaIdOfSheet(tree, { faenaId: 'f1', subfaenaName: 'Cuartel 1' })).toBe('s1')
+  })
+
+  it('el nombre se busca dentro de la faena de la planilla', () => {
+    expect(subfaenaIdOfSheet(tree, { faenaId: 'f2', subfaenaName: 'Cuartel 1' })).toBe('')
+  })
+
+  it('sin ciclo ni nombre, ninguna', () => {
+    expect(subfaenaIdOfSheet(tree, { faenaId: 'f1' })).toBe('')
+    expect(subfaenaIdOfSheet(tree, null)).toBe('')
+    expect(subfaenaIdOfSheet(null, { faenaId: 'f1', subfaenaName: 'Cuartel 1' })).toBe('')
   })
 })
 

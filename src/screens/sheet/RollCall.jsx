@@ -102,6 +102,7 @@ export default function RollCall({
   if (adding) {
     return (
       <AddPerson
+        sheet={sheet}
         workers={workers}
         alreadyIn={alreadyIn}
         elsewhere={elsewhere}
