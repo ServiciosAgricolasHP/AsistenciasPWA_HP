@@ -1,7 +1,7 @@
 // El modelo de una planilla de asistencia y de las asistencias que lleva
 // adentro, sin React ni Firestore. El documento que se escribe sale de acá.
 
-import { localIsoDate } from './dates'
+import { dateLabel, localIsoDate } from './dates'
 import { idTypeOf, normalizeRut } from './rutUtils'
 import { toTitleName, unshout } from './textCase'
 import { isAdminRole } from './userAccounts'
@@ -268,6 +268,18 @@ export function sheetsInOrder(sheets) {
       text(a?.faenaName || a?.faenaId).localeCompare(text(b?.faenaName || b?.faenaId), 'es') ||
       text(a?.supervisorName).localeCompare(text(b?.supervisorName), 'es'),
   )
+}
+
+// Dónde es la planilla: la faena y la subfaena. La imagen y el texto con el
+// que se comparte nombran el lugar igual.
+export function placeName(sheet) {
+  return [text(sheet?.faenaName), text(sheet?.subfaenaName)].filter(Boolean).join(' · ')
+}
+
+// El texto que acompaña a la imagen al compartirla: qué es, dónde es y qué
+// día. Lo que falta no deja un separador suelto.
+export function shareTitleOf(sheet) {
+  return ['Planilla de asistencia', placeName(sheet), dateLabel(sheet?.date)].filter(Boolean).join(' · ')
 }
 
 // La fecha de hoy en el teléfono, que es la de la planilla.

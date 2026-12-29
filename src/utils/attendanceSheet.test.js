@@ -16,6 +16,8 @@ import {
   localTime,
   millisOf,
   parseSheetId,
+  placeName,
+  shareTitleOf,
   sheetHeaderOf,
   sheetId,
   sheetsInOrder,
@@ -364,5 +366,28 @@ describe('quién puede escribir en una planilla', () => {
 
   it('sin cuenta, nadie', () => {
     expect(canEditSheet({ id, uid: '', role: '', status: 'open' })).toBe(false)
+  })
+})
+
+describe('el lugar y el texto al compartir', () => {
+  const sheet = { faenaName: 'Fundo Los Robles', subfaenaName: 'Cuartel 3', date: '2026-12-28' }
+
+  it('nombra la faena y la subfaena', () => {
+    expect(placeName(sheet)).toBe('Fundo Los Robles · Cuartel 3')
+  })
+
+  it('sin subfaena deja solo la faena, sin separador suelto', () => {
+    expect(placeName({ faenaName: 'Fundo Los Robles' })).toBe('Fundo Los Robles')
+    expect(placeName({})).toBe('')
+  })
+
+  it('el texto al compartir dice qué es, dónde es y qué día', () => {
+    expect(shareTitleOf(sheet)).toBe(
+      'Planilla de asistencia · Fundo Los Robles · Cuartel 3 · lunes 28 de diciembre',
+    )
+  })
+
+  it('una planilla sin lugar ni fecha no deja separadores sueltos', () => {
+    expect(shareTitleOf({})).toBe('Planilla de asistencia')
   })
 })
