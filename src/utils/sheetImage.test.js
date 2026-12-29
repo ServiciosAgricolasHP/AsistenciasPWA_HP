@@ -43,19 +43,19 @@ describe('slug', () => {
 })
 
 describe('fileNameOf', () => {
-  it('lleva la fecha y la faena', () => {
-    expect(fileNameOf({ date: '2026-12-10', faenaName: 'Fundo El Olivo' })).toBe(
-      'planilla-2026-12-10-fundo-el-olivo.png',
+  it('lleva la fecha y el lugar', () => {
+    expect(fileNameOf({ date: '2026-12-10', name: 'Cuartel El Olivo' })).toBe(
+      'planilla-2026-12-10-cuartel-el-olivo.png',
     )
   })
 
   it('con varias páginas dice cuál es', () => {
-    expect(fileNameOf({ date: '2026-12-10', faenaName: 'Olivo', page: 2, of: 3 })).toBe(
+    expect(fileNameOf({ date: '2026-12-10', name: 'Olivo', page: 2, of: 3 })).toBe(
       'planilla-2026-12-10-olivo-2de3.png',
     )
   })
 
-  it('sin nombre de faena usa su id', () => {
+  it('sin nombre del lugar usa el id de la faena', () => {
     expect(fileNameOf({ date: '2026-12-10', faenaId: 'f1' })).toBe('planilla-2026-12-10-f1.png')
   })
 })

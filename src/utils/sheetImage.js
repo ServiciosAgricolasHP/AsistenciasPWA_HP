@@ -45,9 +45,10 @@ export function slug(text) {
     .replace(/^-+|-+$/g, '')
 }
 
-// El nombre del archivo de una página. Varias páginas llevan cuál es.
-export function fileNameOf({ date, faenaName, faenaId, page = 1, of = 1 }) {
-  const who = slug(faenaName) || slug(faenaId) || 'planilla'
+// El nombre del archivo de una página: la fecha y el lugar con el que se
+// comparte. Varias páginas llevan cuál es.
+export function fileNameOf({ date, name, faenaId, page = 1, of = 1 }) {
+  const who = slug(name) || slug(faenaId) || 'planilla'
   const which = of > 1 ? `-${page}de${of}` : ''
   return `planilla-${date || ''}-${who}${which}.png`
 }

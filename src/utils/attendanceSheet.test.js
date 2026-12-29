@@ -17,6 +17,7 @@ import {
   millisOf,
   parseSheetId,
   placeName,
+  shareName,
   shareTitleOf,
   sheetHeaderOf,
   sheetId,
@@ -381,10 +382,17 @@ describe('el lugar y el texto al compartir', () => {
     expect(placeName({})).toBe('')
   })
 
+  it('se comparte con el nombre de la subfaena', () => {
+    expect(shareName(sheet)).toBe('Cuartel 3')
+  })
+
+  it('sin subfaena se comparte con el de la faena', () => {
+    expect(shareName({ faenaName: 'Fundo Los Robles' })).toBe('Fundo Los Robles')
+    expect(shareName({})).toBe('')
+  })
+
   it('el texto al compartir dice qué es, dónde es y qué día', () => {
-    expect(shareTitleOf(sheet)).toBe(
-      'Planilla de asistencia · Fundo Los Robles · Cuartel 3 · lunes 28 de diciembre',
-    )
+    expect(shareTitleOf(sheet)).toBe('Planilla de asistencia · Cuartel 3 · lunes 28 de diciembre')
   })
 
   it('una planilla sin lugar ni fecha no deja separadores sueltos', () => {

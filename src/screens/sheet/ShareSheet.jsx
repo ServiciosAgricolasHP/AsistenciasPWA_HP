@@ -4,7 +4,7 @@ import { useShareImage } from './useShareImage'
 import ScreenLoader from '../../components/ScreenLoader.jsx'
 import { ERROR_BOX, GHOST_BTN, LABEL, FIELD, PRIMARY_BTN } from '../../components/formStyles'
 import { rememberCompany, savedCompanyId } from '../../services/localPrefs'
-import { countsByLabor, countsOf, shareTitleOf, sortedEntries } from '../../utils/attendanceSheet'
+import { countsByLabor, countsOf, shareName, shareTitleOf, sortedEntries } from '../../utils/attendanceSheet'
 import { companyForSheet, enabledCompanies } from '../../utils/companies'
 import { errorText } from '../../utils/errorText'
 import { LEGAL_NOTICE } from '../../utils/legal'
@@ -32,7 +32,7 @@ export default function ShareSheet({ sheet, entries = NONE, companies = NONE, on
   const nameOf = (i) =>
     fileNameOf({
       date: sheet.date,
-      faenaName: sheet.faenaName,
+      name: shareName(sheet),
       faenaId: sheet.faenaId,
       page: i + 1,
       of: pages.length,

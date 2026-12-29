@@ -270,16 +270,22 @@ export function sheetsInOrder(sheets) {
   )
 }
 
-// Dónde es la planilla: la faena y la subfaena. La imagen y el texto con el
-// que se comparte nombran el lugar igual.
+// Dónde es la planilla: la faena y la subfaena. Es el lugar entero, que es lo
+// que lleva la imagen, porque es la constancia del día.
 export function placeName(sheet) {
   return [text(sheet?.faenaName), text(sheet?.subfaenaName)].filter(Boolean).join(' · ')
+}
+
+// Con qué nombre se comparte la planilla: la subfaena, que es como se conoce
+// el lugar donde se trabaja, y la faena cuando no hay subfaena.
+export function shareName(sheet) {
+  return text(sheet?.subfaenaName) || text(sheet?.faenaName)
 }
 
 // El texto que acompaña a la imagen al compartirla: qué es, dónde es y qué
 // día. Lo que falta no deja un separador suelto.
 export function shareTitleOf(sheet) {
-  return ['Planilla de asistencia', placeName(sheet), dateLabel(sheet?.date)].filter(Boolean).join(' · ')
+  return ['Planilla de asistencia', shareName(sheet), dateLabel(sheet?.date)].filter(Boolean).join(' · ')
 }
 
 // La fecha de hoy en el teléfono, que es la de la planilla.
