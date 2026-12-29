@@ -62,15 +62,28 @@ export function cycleWorkersOf(cycle) {
   return (cycle?.workers || []).filter((w) => w?.rut)
 }
 
-// Lo que se copia del ciclo al encabezado de la planilla, para que la imagen
-// no dependa de volver a leer el árbol.
-export function headerFromCycle(cycle, labor) {
-  if (!cycle) return { cycleId: '', cycleLabel: '', subfaenaName: '', laborId: '', laborName: '' }
+// Lo que se copia del árbol al encabezado de la planilla, para que la imagen
+// no dependa de volver a leer el árbol. El nombre de la subfaena sale de la
+// subfaena elegida y no del ciclo: el ciclo es opcional, y la planilla igual
+// es de una subfaena cuando se deja sin ciclo.
+export function headerFromPick(subfaena, cycle, labor) {
   return {
-    cycleId: cycle.id || '',
-    cycleLabel: cycle.cycleLabel || '',
-    subfaenaName: cycle.subfaenaName || '',
+    subfaenaName: subfaena?.name || '',
+    cycleId: cycle?.id || '',
+    cycleLabel: cycle?.cycleLabel || '',
     laborId: labor?.id || '',
     laborName: labor?.name || '',
   }
+}
+
+// La subfaena de una planilla dentro del árbol: la del ciclo y, sin ciclo, la
+// que lleva el nombre copiado en el encabezado. Es lo que deja
+// preseleccionarla al corregir una planilla, que guarda el nombre y no el id.
+export function subfaenaIdOfSheet(tree, sheet) {
+  const byCycle = placeOfCycle(tree, sheet?.cycleId)
+  if (byCycle) return byCycle.subfaenaId
+  const name = String(sheet?.subfaenaName || '')
+  if (!name) return ''
+  const faena = (tree || []).find((f) => f.id === sheet?.faenaId) || null
+  return (faena?.subfaenas || []).find((s) => s.name === name)?.id || ''
 }

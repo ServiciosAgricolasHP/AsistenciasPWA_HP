@@ -3,7 +3,7 @@ import CyclePicker from '../../components/CyclePicker.jsx'
 import DayHeaderFields from '../../components/DayHeaderFields.jsx'
 import { ERROR_BOX, PRIMARY_BTN } from '../../components/formStyles'
 import { headerProblem, localTime } from '../../utils/attendanceSheet'
-import { headerFromCycle, laborsOf } from '../../utils/attendanceTree'
+import { headerFromPick, laborsOf } from '../../utils/attendanceTree'
 
 const EMPTY = {
   faenaId: '',
@@ -42,7 +42,7 @@ export default function PrepareDayForm({ tree, leaders, onStart, busy }) {
     onStart({
       faenaId: form.faenaId,
       faenaName: faena?.name || '',
-      ...headerFromCycle(cycle, labor),
+      ...headerFromPick(subfaena, cycle, labor),
       groupLeader: form.groupLeader,
       transportName: form.transportName,
       laborText: form.laborText,
